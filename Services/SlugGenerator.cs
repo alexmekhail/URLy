@@ -1,11 +1,8 @@
-using Microsoft.EntityFrameworkCore;
-using UrlShortener.Models;
-
 namespace UrlShortener.Services;
 
 public interface ISlugGenerator
 {
-    Task<string> GenerateUniqueSlugAsync(UrlShortenerContext context);
+    string GenerateCandidate();
 }
 
 public class SlugGenerator : ISlugGenerator
@@ -13,15 +10,13 @@ public class SlugGenerator : ISlugGenerator
     private const string Chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private const int SlugLength = 6;
 
-    public async Task<string> GenerateUniqueSlugAsync(UrlShortenerContext context)
+    public string GenerateCandidate()
     {
         string slug;
         do
         {
             slug = GenerateSlug();
-            // Astronomically unlikely (62^6 possibilities) but checked anyway: never hand out
-            // a random slug that happens to collide with a reserved word (e.g. "health").
-        } while (ReservedAliases.IsReserved(slug) || await context.Urls.AnyAsync(u => u.UrlId == slug));
+        } while (ReservedAliases.IsReserved(slug));
 
         return slug;
     }

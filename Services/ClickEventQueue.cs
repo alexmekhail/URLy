@@ -28,7 +28,7 @@ public class ClickEventQueue : IClickEventQueue
             FullMode = BoundedChannelFullMode.DropWrite,
             SingleReader = true,
             SingleWriter = false,
-        });
+        }, _ => RedirectTelemetry.ClicksDropped.Add(1, new KeyValuePair<string, object?>("reason", "queue_full")));
 
     public ChannelReader<ClickEvent> Reader => _channel.Reader;
 

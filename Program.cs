@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using System.Threading.RateLimiting;
 using UrlShortener.Helper;
 using UrlShortener.Models;
@@ -18,6 +21,9 @@ public class Program
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", false);
 
         var builder = WebApplication.CreateBuilder(args);
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Mvc.Infrastructure.RedirectResultExecutor", LogLevel.None);
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.None);
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Query", LogLevel.None);
 
         // Vercel (and Render) inject PORT at runtime; fall back to 5000 for local dev.
         var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
@@ -34,8 +40,24 @@ public class Program
             ? "Host=localhost;Database=urlshortener_placeholder;Username=postgres;Password=postgres"
             : NormalizeConnectionString(rawConnection);
 
-        builder.Services.AddDbContext<UrlShortenerContext>(options =>
-            options.UseNpgsql(connectionString));
+        builder.Services.AddSingleton<DatabaseTelemetryInterceptor>();
+        builder.Services.AddDbContext<UrlShortenerContext>((services, options) =>
+            options.UseNpgsql(connectionString)
+                   .AddInterceptors(services.GetRequiredService<DatabaseTelemetryInterceptor>()));
+
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+        {
+            builder.Services.AddOpenTelemetry()
+                .ConfigureResource(resource => resource.AddService(RedirectTelemetry.Name))
+                .WithMetrics(metrics => metrics
+                    .AddMeter(RedirectTelemetry.Name, "Microsoft.AspNetCore.Hosting")
+                    .AddOtlpExporter())
+                .WithTracing(tracing => tracing
+                    .AddAspNetCoreInstrumentation()
+                    .AddSource(RedirectTelemetry.Name)
+                    .AddProcessor(new HttpTracePrivacyProcessor())
+                    .AddOtlpExporter());
+        }
 
         // ── CORS ──────────────────────────────────────────────────────────────
         var allowedOrigins = builder.Configuration
@@ -71,17 +93,27 @@ public class Program
                         QueueLimit = 0,
                     }));
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, _) =>
+            {
+                RedirectTelemetry.RateLimits.Add(1);
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogInformation("Link creation rate limit rejected a request.");
+                return ValueTask.CompletedTask;
+            };
         });
 
         // ── Application services ──────────────────────────────────────────────
         builder.Services.AddScoped<ISlugGenerator, SlugGenerator>();
+        builder.Services.AddScoped<RedirectLookup>();
+        builder.Services.AddSingleton<RedirectCache>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<RedirectCache>());
         builder.Services.AddSingleton<IClickEventQueue, ClickEventQueue>();
         builder.Services.AddHostedService<ClickIngestionService>();
         builder.Services.AddHttpClient<IUrlSafetyChecker, GoogleSafeBrowsingChecker>(client =>
         {
             client.BaseAddress = new Uri("https://safebrowsing.googleapis.com/");
             client.Timeout = TimeSpan.FromSeconds(2);
-        });
+        }).RemoveAllLoggers();
         builder.Services.AddControllers();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
@@ -109,7 +141,7 @@ public class Program
             catch (Exception ex)
             {
                 var logger = app.Services.GetRequiredService<ILogger<Program>>();
-                logger.LogError(ex, "Migration failed. Ensure DATABASE_URL is configured correctly.");
+                logger.LogError("Migration failed with {ErrorType}. Check the database configuration.", ex.GetType().Name);
                 throw;
             }
         }
@@ -125,7 +157,8 @@ public class Program
         {
             try
             {
-                await db.Database.CanConnectAsync();
+                if (!await db.Database.CanConnectAsync())
+                    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
                 return Results.Ok(new { status = "healthy", timestamp = DateTime.UtcNow });
             }
             catch
@@ -134,12 +167,44 @@ public class Program
             }
         });
 
+        app.Use(async (context, next) =>
+        {
+            try
+            {
+                await next(context);
+                if (context.Response.StatusCode == StatusCodes.Status400BadRequest)
+                    app.Logger.LogInformation("Request rejected with status {StatusCode}.", context.Response.StatusCode);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // The client disconnected.
+            }
+            catch (Exception ex) when (!context.Response.HasStarted)
+            {
+                var databaseFailure = IsDatabaseFailure(ex);
+                var outcome = databaseFailure ? "database" : "unexpected";
+                RedirectTelemetry.Errors.Add(1, new KeyValuePair<string, object?>("category", outcome));
+                app.Logger.LogError("Request failed in category {Category} with {ErrorType}.", outcome, ex.GetType().Name);
+                await Results.Problem(statusCode: databaseFailure
+                    ? StatusCodes.Status503ServiceUnavailable
+                    : StatusCodes.Status500InternalServerError).ExecuteAsync(context);
+            }
+        });
         app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();
         app.MapControllers();
         app.Run();
+    }
+
+    private static bool IsDatabaseFailure(Exception? exception)
+    {
+        for (; exception != null; exception = exception.InnerException)
+            if (exception is NpgsqlException)
+                return true;
+
+        return false;
     }
 
     // Converts a postgres:// URI (as issued by Neon/Heroku/etc.) to the
@@ -161,7 +226,6 @@ public class Program
             Password = userParts.Length > 1 ? Uri.UnescapeDataString(userParts[1]) : null,
             // Prefer = use SSL when the server supports it (Neon does; local Docker may not).
             SslMode = SslMode.Prefer,
-            TrustServerCertificate = true,
         };
         return csb.ConnectionString;
     }

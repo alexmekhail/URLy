@@ -13,6 +13,8 @@ A full-stack URL shortener: paste a long link, get a short one. Built as a portf
 | API | C# / ASP.NET Core 8 |
 | ORM | Entity Framework Core 8 + Npgsql |
 | Database | Neon Postgres (serverless, free tier) |
+| Cache | Optional Redis via StackExchange.Redis |
+| Telemetry | OpenTelemetry over OTLP |
 | Frontend | Next.js 14 (App Router) / React / Tailwind CSS |
 | Hosting | Vercel (container runtime + Next.js, one project) |
 
@@ -23,7 +25,11 @@ graph LR
     Browser -->|GET /| Vercel[Vercel Edge\nRewrite]
     Vercel -->|"/api/*, /health, /{slug}"| API[ASP.NET Core\nContainer service]
     Vercel -->|/*| FE[Next.js\nFrontend service]
-    API -->|Query| DB[(Neon Postgres)]
+    API -->|Validate state and version| DB[(PostgreSQL)]
+    API <-->|Optional destination cache| Cache[(Redis)]
+    API -->|Enqueue click| Queue[In-memory click queue]
+    Queue -->|Batch inserts| DB
+    API -->|Optional OTLP| Collector[OpenTelemetry Collector]
 ```
 
 Both services share the same Vercel domain. Routing is handled by `vercel.json`,
@@ -58,15 +64,15 @@ request reaches the API.
 - **Link safety** — target URLs are checked against Google Safe Browsing before shortening, and re-checked periodically
 - **Security**: rate limiting (10 POST/IP/min), http/https-only, max URL length (2000 chars), self-referral rejection
 - **`/health`** endpoint for uptime monitoring
-- **Fast cold starts** — `PublishReadyToRun` pre-compiles .NET to native code; Vercel scales down after 5 min idle but restarts in ~2–5 s
+- **Optional Redis and OpenTelemetry** — cache destinations, track failures and trace the redirect path
 
 ### Click Analytics
 
-Every redirect enqueues a click event (timestamp, referrer host, country, device type,
+Every successful destination redirect enqueues a click event (timestamp, referrer host, country, device type,
 browser — **never the raw IP address**) onto a bounded in-memory queue. A background
-service drains the queue and batch-inserts into Postgres, so recording a click never
-adds latency to the redirect response; if the queue is ever full, new events are
-dropped rather than blocking.
+service drains the queue and batch-inserts into PostgreSQL. The response does not
+wait for the database insert. Queue overflow, failed inserts and abrupt instance
+termination can lose events. Overflow and insert failures are metered.
 
 Country comes from the `x-vercel-ip-country` header (present on Vercel; absent/`null`
 elsewhere). Device type and browser are parsed from the User-Agent with a small
@@ -75,7 +81,31 @@ built-in heuristic — no external UA-parsing dependency.
 **Caching tradeoff:** redirects used to be cached by the CDN/browser for 5 minutes
 (`public, max-age=300`). Click analytics require every click to actually reach the
 API, so redirects are now served with `Cache-Control: private, no-store`. This trades
-away CDN offload for accurate click counts — every redirect is a live request to the API.
+away CDN offload so the API can observe each destination redirect.
+
+### Redirect performance
+
+Redis is optional. On a hit, PostgreSQL reads the current row version and redirect
+eligibility, withholds the destination when the version matches, and lets the API
+use the cached value. On a miss or Redis outage, the same indexed query returns the
+destination. PostgreSQL still controls deletions, expiry and safety rechecks.
+
+PostgreSQL's existing primary-key index serves both generated slugs and custom aliases.
+Creation relies on the unique constraint instead of a separate slug existence query.
+Generated collisions retry and alias collisions return HTTP 409. Existing indexes,
+migrations and API payloads are compatible with this change.
+
+In the local 32-client comparison, the PostgreSQL-only build increased popular
+redirect throughput from 12,666 to 13,552 req/s and reduced p95 from 5.46 to
+5.02 ms. Concurrent creation increased from 8,483 to 10,216 req/s while
+going from two PostgreSQL statements to one. Redis with authoritative validation
+reached 12,947 popular redirects per second, so PostgreSQL-only is the default.
+
+- [Architecture and cache consistency](docs/architecture.md)
+- [Measured local benchmarks and reproduction instructions](docs/benchmarks.md)
+- [OpenTelemetry metrics, traces and local collector](docs/observability.md)
+- [Initial repository review](docs/performance-review.md)
+- [Local validation commands and results](docs/validation.md)
 
 ### Link Expiration
 
@@ -182,7 +212,7 @@ curl -X DELETE https://www.url-y.net/api/urls/ab1Cd2 \
 
 ## Testing
 
-**What's covered (71 tests):**
+**What's covered:**
 - Slug generation — length, charset, variety, no special characters
 - Core API behavior — create, delete, list, redirect, CORS, auth, case-sensitivity (Postgres is case-sensitive; slugs must match exactly)
 - URL validation & rate limiting — max length, self-referral rejection, http/https-only, 429 after the limit, GET requests aren't rate-limited
@@ -193,14 +223,18 @@ curl -X DELETE https://www.url-y.net/api/urls/ab1Cd2 \
 - Reserved aliases — a scan of `frontend/src/app` fails the build if a new top-level route isn't added to `ReservedAliases`
 - Link safety — safe vs. flagged URL creation and the lazy 24h redirect re-check, via `FakeUrlSafetyChecker` (never calls Google)
 
-Integration tests use **Testcontainers** — a real Postgres container spins up per test class. No mocks, except the Safe Browsing checker, which is faked everywhere (tests never call Google).
+- Redis and PostgreSQL integration — cache fills, TTL, stale values after mutations, expiry,
+  unsafe-link invalidation, database fallback, concurrent misses and constraint-based creation
+
+Integration tests use Testcontainers for disposable PostgreSQL and Redis. Safe Browsing
+tests supply a fake checker, and a deterministic generator forces a short-code collision.
 
 **Run locally:**
 ```bash
 dotnet test urlshortener.sln --verbosity normal
 ```
 
-> Docker must be running (Testcontainers needs it for the Postgres container).
+> Docker must be running for the PostgreSQL and Redis integration tests.
 
 ---
 
@@ -208,12 +242,18 @@ dotnet test urlshortener.sln --verbosity normal
 
 **With Docker Compose (recommended):**
 ```bash
-# Copy and edit env vars
-cp .env.example .env.local      # then fill in AUTH__APIKEY
-
-# Build and start (API on http://localhost:5001, Postgres on 5433)
+# API on http://localhost:5001, PostgreSQL on localhost:5433, Redis internal to Compose
 docker compose up --build
+
+# In a second terminal, start the frontend against the Compose API
+cd frontend
+npm ci
+NEXT_PUBLIC_API_URL=http://localhost:5001 npm run dev
 ```
+
+Set `URLY_REDIS_CONNECTION=` before starting Compose to disable Redis in the API.
+The Compose dashboard key is `changeme-for-local-dev`. The dashboard runs on
+`http://localhost:3000`.
 
 **Without Docker (frontend + backend separately):**
 ```bash
@@ -242,6 +282,10 @@ npm install && npm run dev
 | `RUN_MIGRATIONS` | No | Set to `1` to run EF migrations on boot (use once after schema changes, then remove) |
 | `CORS__ALLOWEDORIGINS__0` | No | Extra origin to allow (not needed when frontend is same-origin) |
 | `ASPNETCORE_ENVIRONMENT` | No | `Development` enables Swagger UI |
+| `ConnectionStrings__Redis` | No | Server-side Redis connection string. Missing or unavailable Redis falls back to PostgreSQL. |
+| `RedirectCache__TtlSeconds` | No | Destination TTL in seconds, default 300, clamped to 1 through 3600 |
+| `RedirectCache__KeyPrefix` | No | Redis namespace, default `urly:redirect:v1:` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | OpenTelemetry Collector endpoint |
 | `GOOGLE_SAFE_BROWSING_API_KEY` | No | Google Safe Browsing Lookup API v4 key. If unset, the unsafe-URL check is skipped (fails open) |
 
 ---
@@ -263,7 +307,11 @@ npm install && npm run dev
    | `DATABASE_URL` | Neon pooled `postgres://...` URI |
    | `AUTH__APIKEY` | A strong random secret (e.g. `openssl rand -hex 32`) |
    | `APP__SHORTURLDOMAIN` | Your Vercel production URL, e.g. `https://www.url-y.net` |
-   | `GOOGLE_SAFE_BROWSING_API_KEY` | Optional — from [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the Safe Browsing API enabled. Omit to skip the unsafe-URL check. |
+   | `ConnectionStrings__Redis` | No | Server-side Redis connection string. Missing or unavailable Redis falls back to PostgreSQL. |
+| `RedirectCache__TtlSeconds` | No | Destination TTL in seconds, default 300, clamped to 1 through 3600 |
+| `RedirectCache__KeyPrefix` | No | Redis namespace, default `urly:redirect:v1:` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | OpenTelemetry Collector endpoint |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Optional — from [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the Safe Browsing API enabled. Omit to skip the unsafe-URL check. |
 
 4. **Run migrations once:** add `RUN_MIGRATIONS=1` to the production env vars, deploy, then remove it. Subsequent deploys skip migrations for a fast cold start.
 

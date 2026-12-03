@@ -1,0 +1,345 @@
+{
+  "revision": "3bf98c5e94430fa4c7d1584c23ccecd4b12c3290",
+  "assembly_sha256": "4fb9f680696e77352ba6a8343bac42ce5a2a88ef605fc2dd3d97eb9836bb83f3",
+  "os": "macOS-27.0-arm64-arm-64bit-Mach-O",
+  "logical_cpus": 11,
+  "python": "3.13.7",
+  "dotnet_sdk": "8.0.302",
+  "dotnet_runtimes": [
+    "Microsoft.AspNetCore.App 8.0.6 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]",
+    "Microsoft.NETCore.App 8.0.6 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]"
+  ],
+  "postgres": "PostgreSQL 16.15 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "database_settings": {
+    "max_connections": "100",
+    "shared_buffers": "128MB",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "dataset": 10000,
+  "seconds_per_trial": 5,
+  "repeats": 2,
+  "redis": {
+    "mode": "unavailable"
+  },
+  "explain_redirect": {
+    "miss": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.29,
+          "Total Cost": 8.31,
+          "Plan Rows": 1,
+          "Plan Width": 81,
+          "Actual Startup Time": 0.009,
+          "Actual Total Time": 0.01,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "PK_Urls",
+              "Relation Name": "Urls",
+              "Alias": "Urls",
+              "Startup Cost": 0.29,
+              "Total Cost": 8.31,
+              "Plan Rows": 1,
+              "Plan Width": 81,
+              "Actual Startup Time": 0.009,
+              "Actual Total Time": 0.009,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "(\"UrlId\" = 'bench000000'::text)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 102,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.22,
+        "Triggers": [],
+        "Execution Time": 0.024
+      }
+    ],
+    "hit": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.29,
+          "Total Cost": 8.31,
+          "Plan Rows": 1,
+          "Plan Width": 81,
+          "Actual Startup Time": 0.007,
+          "Actual Total Time": 0.009,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "PK_Urls",
+              "Relation Name": "Urls",
+              "Alias": "Urls",
+              "Startup Cost": 0.29,
+              "Total Cost": 8.31,
+              "Plan Rows": 1,
+              "Plan Width": 81,
+              "Actual Startup Time": 0.007,
+              "Actual Total Time": 0.007,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "(\"UrlId\" = 'bench000000'::text)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 102,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.192,
+        "Triggers": [],
+        "Execution Time": 0.019
+      }
+    ]
+  },
+  "trials": [
+    {
+      "scenario": "popular",
+      "concurrency": 1,
+      "elapsed_s": 5.000197290908545,
+      "requests": 14426,
+      "rps": 2885.0861597460625,
+      "statuses": {
+        "302": 14426
+      },
+      "successful_redirects_per_second": 2885.0861597460625,
+      "error_rate": 0.0,
+      "mean_ms": 0.3451701584773707,
+      "p50_ms": 0.2935826778411865,
+      "p95_ms": 0.5264999344944954,
+      "p99_ms": 0.5657076835632324,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 14426
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 14426
+        }
+      ],
+      "database_calls": 28852,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 8,
+      "elapsed_s": 5.000811874866486,
+      "requests": 64225,
+      "rps": 12842.914632079559,
+      "statuses": {
+        "302": 64225
+      },
+      "successful_redirects_per_second": 12842.914632079559,
+      "error_rate": 0.0,
+      "mean_ms": 0.620529646965294,
+      "p50_ms": 0.5774162709712982,
+      "p95_ms": 1.0110409930348396,
+      "p99_ms": 1.4049578458070755,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 64225
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 64225
+        }
+      ],
+      "database_calls": 128450,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 32,
+      "elapsed_s": 5.002301041968167,
+      "requests": 67165,
+      "rps": 13426.82086433842,
+      "statuses": {
+        "302": 67165
+      },
+      "successful_redirects_per_second": 13426.82086433842,
+      "error_rate": 0.0,
+      "mean_ms": 2.3794994132380705,
+      "p50_ms": 2.0754169672727585,
+      "p95_ms": 5.108791869133711,
+      "p99_ms": 6.978457793593407,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 67165
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 67165
+        }
+      ],
+      "database_calls": 134330,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 1,
+      "elapsed_s": 5.002046917099506,
+      "requests": 20398,
+      "rps": 4077.9305628400652,
+      "statuses": {
+        "302": 20398
+      },
+      "successful_redirects_per_second": 4077.9305628400652,
+      "error_rate": 0.0,
+      "mean_ms": 0.2437072478650069,
+      "p50_ms": 0.21454226225614548,
+      "p95_ms": 0.32849982380867004,
+      "p99_ms": 0.8066250011324883,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 20398
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 20398
+        }
+      ],
+      "database_calls": 40796,
+      "repeat": 2
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 8,
+      "elapsed_s": 5.000662458129227,
+      "requests": 61972,
+      "rps": 12392.75806333548,
+      "statuses": {
+        "302": 61972
+      },
+      "successful_redirects_per_second": 12392.75806333548,
+      "error_rate": 0.0,
+      "mean_ms": 0.6434926234637982,
+      "p50_ms": 0.5940827541053295,
+      "p95_ms": 1.0537919588387012,
+      "p99_ms": 1.530167181044817,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 61972
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 61972
+        }
+      ],
+      "database_calls": 123944,
+      "repeat": 2
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 32,
+      "elapsed_s": 5.002669374924153,
+      "requests": 68858,
+      "rps": 13764.251610380303,
+      "statuses": {
+        "302": 68858
+      },
+      "successful_redirects_per_second": 13764.251610380303,
+      "error_rate": 0.0,
+      "mean_ms": 2.3210774979872584,
+      "p50_ms": 2.0462502725422382,
+      "p95_ms": 4.932167008519173,
+      "p99_ms": 6.590291857719421,
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 68858
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 68858
+        }
+      ],
+      "database_calls": 137716,
+      "repeat": 2
+    }
+  ]
+}

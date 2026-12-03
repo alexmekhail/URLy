@@ -1,0 +1,1253 @@
+{
+  "revision": "3bf98c5e94430fa4c7d1584c23ccecd4b12c3290",
+  "assembly_sha256": "4fb9f680696e77352ba6a8343bac42ce5a2a88ef605fc2dd3d97eb9836bb83f3",
+  "os": "macOS-27.0-arm64-arm-64bit-Mach-O",
+  "logical_cpus": 11,
+  "python": "3.13.7",
+  "dotnet_sdk": "8.0.302",
+  "dotnet_runtimes": [
+    "Microsoft.AspNetCore.App 8.0.6 [/usr/local/share/dotnet/shared/Microsoft.AspNetCore.App]",
+    "Microsoft.NETCore.App 8.0.6 [/usr/local/share/dotnet/shared/Microsoft.NETCore.App]"
+  ],
+  "postgres": "PostgreSQL 16.15 (Homebrew) on aarch64-apple-darwin27.0.0, compiled by Apple clang version 21.0.0 (clang-2100.3.34.2), 64-bit",
+  "database_settings": {
+    "max_connections": "100",
+    "shared_buffers": "128MB",
+    "fsync": "on",
+    "synchronous_commit": "on"
+  },
+  "dataset": 10000,
+  "seconds_per_trial": 5,
+  "repeats": 2,
+  "redis": {
+    "mode": "enabled",
+    "port": 63825,
+    "version": "Redis server v=7.4.2 sha=00000000:1 malloc=libc bits=64 build=cd09c44da6984890"
+  },
+  "explain_redirect": {
+    "miss": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.29,
+          "Total Cost": 8.31,
+          "Plan Rows": 1,
+          "Plan Width": 81,
+          "Actual Startup Time": 0.009,
+          "Actual Total Time": 0.01,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "PK_Urls",
+              "Relation Name": "Urls",
+              "Alias": "Urls",
+              "Startup Cost": 0.29,
+              "Total Cost": 8.31,
+              "Plan Rows": 1,
+              "Plan Width": 81,
+              "Actual Startup Time": 0.008,
+              "Actual Total Time": 0.008,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "(\"UrlId\" = 'bench000000'::text)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 102,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.19,
+        "Triggers": [],
+        "Execution Time": 0.023
+      }
+    ],
+    "hit": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.29,
+          "Total Cost": 8.31,
+          "Plan Rows": 1,
+          "Plan Width": 81,
+          "Actual Startup Time": 0.007,
+          "Actual Total Time": 0.008,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 3,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "PK_Urls",
+              "Relation Name": "Urls",
+              "Alias": "Urls",
+              "Startup Cost": 0.29,
+              "Total Cost": 8.31,
+              "Plan Rows": 1,
+              "Plan Width": 81,
+              "Actual Startup Time": 0.006,
+              "Actual Total Time": 0.007,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "(\"UrlId\" = 'bench000000'::text)",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 3,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 102,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.163,
+        "Triggers": [],
+        "Execution Time": 0.018
+      }
+    ]
+  },
+  "trials": [
+    {
+      "scenario": "popular",
+      "concurrency": 1,
+      "elapsed_s": 5.00029749982059,
+      "requests": 18565,
+      "rps": 3712.7790897773802,
+      "statuses": {
+        "302": 18565
+      },
+      "successful_redirects_per_second": 3712.7790897773802,
+      "error_rate": 0.0,
+      "mean_ms": 0.2680115898132501,
+      "p50_ms": 0.24216575548052788,
+      "p95_ms": 0.3971252590417862,
+      "p99_ms": 0.5855830386281013,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 18565,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 18565
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 18565
+        }
+      ],
+      "database_calls": 37130,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 8,
+      "elapsed_s": 5.000817582942545,
+      "requests": 61385,
+      "rps": 12274.99283504764,
+      "statuses": {
+        "302": 61385
+      },
+      "successful_redirects_per_second": 12274.99283504764,
+      "error_rate": 0.0,
+      "mean_ms": 0.6492878642721227,
+      "p50_ms": 0.6086672656238079,
+      "p95_ms": 1.0004588402807713,
+      "p99_ms": 1.383999828249216,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 61385,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 61385
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 61385
+        }
+      ],
+      "database_calls": 122770,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 32,
+      "elapsed_s": 5.002294499892741,
+      "requests": 65461,
+      "rps": 13086.194745512006,
+      "statuses": {
+        "302": 65461
+      },
+      "successful_redirects_per_second": 13086.194745512006,
+      "error_rate": 0.0,
+      "mean_ms": 2.4414927103778337,
+      "p50_ms": 2.1356246434152126,
+      "p95_ms": 5.140791181474924,
+      "p99_ms": 7.1084583178162575,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 65461,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 65461
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 65461
+        }
+      ],
+      "database_calls": 130922,
+      "repeat": 1
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 1,
+      "elapsed_s": 5.000171958003193,
+      "requests": 18435,
+      "rps": 3686.8732025292134,
+      "statuses": {
+        "302": 18435
+      },
+      "successful_redirects_per_second": 3686.8732025292134,
+      "error_rate": 0.0,
+      "mean_ms": 0.2698157124619417,
+      "p50_ms": 0.262207817286253,
+      "p95_ms": 0.3231251612305641,
+      "p99_ms": 0.38741715252399445,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 8535,
+        "keyspace_misses": 9900
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 18435
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 18435
+        }
+      ],
+      "database_calls": 36870,
+      "repeat": 1
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 8,
+      "elapsed_s": 5.000795249827206,
+      "requests": 61523,
+      "rps": 12302.643265013863,
+      "statuses": {
+        "302": 61523
+      },
+      "successful_redirects_per_second": 12302.643265013863,
+      "error_rate": 0.0,
+      "mean_ms": 0.6481738475841053,
+      "p50_ms": 0.6098747253417969,
+      "p95_ms": 0.9988751262426376,
+      "p99_ms": 1.3554999604821205,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 61523,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 61523
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 61523
+        }
+      ],
+      "database_calls": 123046,
+      "repeat": 1
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 32,
+      "elapsed_s": 5.0025677918456495,
+      "requests": 64656,
+      "rps": 12924.562482769632,
+      "statuses": {
+        "302": 64656
+      },
+      "successful_redirects_per_second": 12924.562482769632,
+      "error_rate": 0.0,
+      "mean_ms": 2.4718785414700846,
+      "p50_ms": 2.1600830368697643,
+      "p95_ms": 5.31008280813694,
+      "p99_ms": 7.281667087227106,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 64656,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 64656
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 64656
+        }
+      ],
+      "database_calls": 129312,
+      "repeat": 1
+    },
+    {
+      "scenario": "create",
+      "concurrency": 1,
+      "elapsed_s": 5.000169124919921,
+      "requests": 21152,
+      "rps": 4230.256911627715,
+      "statuses": {
+        "201": 21152
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.23302189333353096,
+      "p50_ms": 0.2204165793955326,
+      "p95_ms": 0.28970930725336075,
+      "p99_ms": 0.3231246955692768,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 21152
+        }
+      ],
+      "database_calls": 21152,
+      "repeat": 1
+    },
+    {
+      "scenario": "create",
+      "concurrency": 8,
+      "elapsed_s": 5.000730957835913,
+      "requests": 50228,
+      "rps": 10044.131632655633,
+      "statuses": {
+        "201": 50228
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.791294277497164,
+      "p50_ms": 0.7476247847080231,
+      "p95_ms": 1.2409589253365993,
+      "p99_ms": 1.5965411439538002,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 50228
+        }
+      ],
+      "database_calls": 50228,
+      "repeat": 1
+    },
+    {
+      "scenario": "create",
+      "concurrency": 32,
+      "elapsed_s": 5.0031221667304635,
+      "requests": 51482,
+      "rps": 10289.974596731354,
+      "statuses": {
+        "201": 51482
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 3.1019529058621464,
+      "p50_ms": 2.877166960388422,
+      "p95_ms": 5.822000093758106,
+      "p99_ms": 7.523166947066784,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 51482
+        }
+      ],
+      "database_calls": 51482,
+      "repeat": 1
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 1,
+      "elapsed_s": 5.000326707959175,
+      "requests": 19802,
+      "rps": 3960.1412380676134,
+      "statuses": {
+        "201": 1981,
+        "302": 17821
+      },
+      "successful_redirects_per_second": 3563.9671247148235,
+      "error_rate": 0.0,
+      "mean_ms": 0.2507006724301751,
+      "p50_ms": 0.24137506261467934,
+      "p95_ms": 0.28920872136950493,
+      "p99_ms": 0.3600842319428921,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 17821,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 17821
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 1981
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 17821
+        }
+      ],
+      "database_calls": 37623,
+      "repeat": 1
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 8,
+      "elapsed_s": 5.000892500393093,
+      "requests": 58041,
+      "rps": 11606.128305185068,
+      "statuses": {
+        "201": 5810,
+        "302": 52231
+      },
+      "successful_redirects_per_second": 10444.335685259062,
+      "error_rate": 0.0,
+      "mean_ms": 0.6864966228431663,
+      "p50_ms": 0.6410833448171616,
+      "p95_ms": 1.0852091945707798,
+      "p99_ms": 1.513207796961069,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 52231,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 52231
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 5810
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 52231
+        }
+      ],
+      "database_calls": 110272,
+      "repeat": 1
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 32,
+      "elapsed_s": 5.002363500185311,
+      "requests": 61725,
+      "rps": 12339.16727517171,
+      "statuses": {
+        "201": 6185,
+        "302": 55540
+      },
+      "successful_redirects_per_second": 11102.751728846282,
+      "error_rate": 0.0,
+      "mean_ms": 2.588524389257613,
+      "p50_ms": 2.258667256683111,
+      "p95_ms": 5.603624973446131,
+      "p99_ms": 7.701166905462742,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 55540,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 55540
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 6185
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 55540
+        }
+      ],
+      "database_calls": 117265,
+      "repeat": 1
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 1,
+      "elapsed_s": 5.000340749975294,
+      "requests": 18473,
+      "rps": 3694.3482301863673,
+      "statuses": {
+        "302": 18473
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.2689350559034616,
+      "p50_ms": 0.2603325992822647,
+      "p95_ms": 0.29395800083875656,
+      "p99_ms": 0.547957606613636,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 18473
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 18473
+        }
+      ],
+      "database_calls": 18473,
+      "repeat": 1
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 8,
+      "elapsed_s": 5.000781042035669,
+      "requests": 65040,
+      "rps": 13005.968358399501,
+      "statuses": {
+        "302": 65040
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.6129537908166194,
+      "p50_ms": 0.5798330530524254,
+      "p95_ms": 0.9359582327306271,
+      "p99_ms": 1.2205420061945915,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 65040
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 65040
+        }
+      ],
+      "database_calls": 65040,
+      "repeat": 1
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 32,
+      "elapsed_s": 5.002078624907881,
+      "requests": 65927,
+      "rps": 13179.920777677524,
+      "statuses": {
+        "302": 65927
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 2.424103125365843,
+      "p50_ms": 2.105291001498699,
+      "p95_ms": 5.2002496086061,
+      "p99_ms": 7.258458063006401,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 65927
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 65927
+        }
+      ],
+      "database_calls": 65927,
+      "repeat": 1
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 1,
+      "elapsed_s": 5.000151082873344,
+      "requests": 19557,
+      "rps": 3911.2818144610023,
+      "statuses": {
+        "302": 19557
+      },
+      "successful_redirects_per_second": 3911.2818144610023,
+      "error_rate": 0.0,
+      "mean_ms": 0.2543224703390817,
+      "p50_ms": 0.24112500250339508,
+      "p95_ms": 0.30025001615285873,
+      "p99_ms": 0.5032503977417946,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 19557,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 19557
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 19557
+        }
+      ],
+      "database_calls": 39114,
+      "repeat": 2
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 8,
+      "elapsed_s": 5.000582582782954,
+      "requests": 61360,
+      "rps": 12270.570275404105,
+      "statuses": {
+        "302": 61360
+      },
+      "successful_redirects_per_second": 12270.570275404105,
+      "error_rate": 0.0,
+      "mean_ms": 0.6499670889572212,
+      "p50_ms": 0.6135408766567707,
+      "p95_ms": 0.9984578937292099,
+      "p99_ms": 1.3544997200369835,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 61360,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 61360
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 61360
+        }
+      ],
+      "database_calls": 122720,
+      "repeat": 2
+    },
+    {
+      "scenario": "popular",
+      "concurrency": 32,
+      "elapsed_s": 5.002231667283922,
+      "requests": 64071,
+      "rps": 12808.483145441529,
+      "statuses": {
+        "302": 64071
+      },
+      "successful_redirects_per_second": 12808.483145441529,
+      "error_rate": 0.0,
+      "mean_ms": 2.4945468235353285,
+      "p50_ms": 2.1703331731259823,
+      "p95_ms": 5.388666409999132,
+      "p99_ms": 7.3964581824839115,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 64071,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 64071
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 64071
+        }
+      ],
+      "database_calls": 128142,
+      "repeat": 2
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 1,
+      "elapsed_s": 5.000229917000979,
+      "requests": 19709,
+      "rps": 3941.6187509675547,
+      "statuses": {
+        "302": 19709
+      },
+      "successful_redirects_per_second": 3941.6187509675547,
+      "error_rate": 0.0,
+      "mean_ms": 0.2523222211418531,
+      "p50_ms": 0.24700025096535683,
+      "p95_ms": 0.2926252782344818,
+      "p99_ms": 0.33470895141363144,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 19709,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 19709
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 19709
+        }
+      ],
+      "database_calls": 39418,
+      "repeat": 2
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 8,
+      "elapsed_s": 5.000816375017166,
+      "requests": 61126,
+      "rps": 12223.20425628309,
+      "statuses": {
+        "302": 61126
+      },
+      "successful_redirects_per_second": 12223.20425628309,
+      "error_rate": 0.0,
+      "mean_ms": 0.6523270352346178,
+      "p50_ms": 0.6138328462839127,
+      "p95_ms": 1.0081250220537186,
+      "p99_ms": 1.3959580101072788,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 61126,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 61126
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 61126
+        }
+      ],
+      "database_calls": 122252,
+      "repeat": 2
+    },
+    {
+      "scenario": "unique",
+      "concurrency": 32,
+      "elapsed_s": 5.002426957711577,
+      "requests": 64110,
+      "rps": 12815.779329105471,
+      "statuses": {
+        "302": 64110
+      },
+      "successful_redirects_per_second": 12815.779329105471,
+      "error_rate": 0.0,
+      "mean_ms": 2.492811301295449,
+      "p50_ms": 2.1686251275241375,
+      "p95_ms": 5.374375265091658,
+      "p99_ms": 7.387916091829538,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 64110,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 64110
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 64110
+        }
+      ],
+      "database_calls": 128220,
+      "repeat": 2
+    },
+    {
+      "scenario": "create",
+      "concurrency": 1,
+      "elapsed_s": 5.0002755001187325,
+      "requests": 22170,
+      "rps": 4433.755699955646,
+      "statuses": {
+        "201": 22170
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.22218150700441233,
+      "p50_ms": 0.21854182705283165,
+      "p95_ms": 0.24016667157411575,
+      "p99_ms": 0.28124963864684105,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 22170
+        }
+      ],
+      "database_calls": 22170,
+      "repeat": 2
+    },
+    {
+      "scenario": "create",
+      "concurrency": 8,
+      "elapsed_s": 5.000708207953721,
+      "requests": 50446,
+      "rps": 10087.77115204696,
+      "statuses": {
+        "201": 50446
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.7878796794841575,
+      "p50_ms": 0.7448745891451836,
+      "p95_ms": 1.2302082031965256,
+      "p99_ms": 1.6019167378544807,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 50446
+        }
+      ],
+      "database_calls": 50446,
+      "repeat": 2
+    },
+    {
+      "scenario": "create",
+      "concurrency": 32,
+      "elapsed_s": 5.0026152092032135,
+      "requests": 49224,
+      "rps": 9839.653449548461,
+      "statuses": {
+        "201": 49224
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 3.243988131784225,
+      "p50_ms": 2.975374925881624,
+      "p95_ms": 6.223250180482864,
+      "p99_ms": 8.162207901477814,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 49224
+        }
+      ],
+      "database_calls": 49224,
+      "repeat": 2
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 1,
+      "elapsed_s": 5.000291124917567,
+      "requests": 20399,
+      "rps": 4079.5624675425856,
+      "statuses": {
+        "201": 2040,
+        "302": 18359
+      },
+      "successful_redirects_per_second": 3671.586221952759,
+      "error_rate": 0.0,
+      "mean_ms": 0.24335147909569158,
+      "p50_ms": 0.23691682144999504,
+      "p95_ms": 0.2814168110489845,
+      "p99_ms": 0.3254581242799759,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 18359,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 18359
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 2040
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 18359
+        }
+      ],
+      "database_calls": 38758,
+      "repeat": 2
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 8,
+      "elapsed_s": 5.000714499969035,
+      "requests": 58558,
+      "rps": 11709.926651554011,
+      "statuses": {
+        "201": 5859,
+        "302": 52699
+      },
+      "successful_redirects_per_second": 10538.29407784154,
+      "error_rate": 0.0,
+      "mean_ms": 0.6803893591926673,
+      "p50_ms": 0.6371671333909035,
+      "p95_ms": 1.0714158415794373,
+      "p99_ms": 1.4614160172641277,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 52699,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 52699
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 5859
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 52699
+        }
+      ],
+      "database_calls": 111257,
+      "repeat": 2
+    },
+    {
+      "scenario": "mixed",
+      "concurrency": 32,
+      "elapsed_s": 5.002780583687127,
+      "requests": 61621,
+      "rps": 12317.350115440076,
+      "statuses": {
+        "201": 6177,
+        "302": 55444
+      },
+      "successful_redirects_per_second": 11082.636760202846,
+      "error_rate": 0.0,
+      "mean_ms": 2.593229744363373,
+      "p50_ms": 2.242250367999077,
+      "p95_ms": 5.660624708980322,
+      "p99_ms": 7.751999888569117,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 55444,
+        "keyspace_misses": 0
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 55444
+        },
+        {
+          "statement": "INSERT INTO \"Urls\" (\"UrlId\", \"CreatedAt\", \"ExpiresAt\", \"IsActive\", \"LastSafetyCheckAt\", \"OriginalUrl\", \"ShortenedUrl\", \"UserId\")",
+          "calls": 6177
+        },
+        {
+          "statement": "INSERT INTO \"Clicks\" (\"Browser\", \"ClickedAt\", \"Country\", \"DeviceType\", \"ReferrerHost\", \"UrlId\")",
+          "calls": 55444
+        }
+      ],
+      "database_calls": 117065,
+      "repeat": 2
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 1,
+      "elapsed_s": 5.0001995409838855,
+      "requests": 19008,
+      "rps": 3801.4482910535626,
+      "statuses": {
+        "302": 19008
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.2613546184079113,
+      "p50_ms": 0.25795819237828255,
+      "p95_ms": 0.28416700661182404,
+      "p99_ms": 0.32404204830527306,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 19008
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 19008
+        }
+      ],
+      "database_calls": 19008,
+      "repeat": 2
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 8,
+      "elapsed_s": 5.0006574164144695,
+      "requests": 64590,
+      "rps": 12916.301722246712,
+      "statuses": {
+        "302": 64590
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 0.6171894081676315,
+      "p50_ms": 0.5813329480588436,
+      "p95_ms": 0.9509171359241009,
+      "p99_ms": 1.2585422955453396,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 64590
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 64590
+        }
+      ],
+      "database_calls": 64590,
+      "repeat": 2
+    },
+    {
+      "scenario": "missing",
+      "concurrency": 32,
+      "elapsed_s": 5.002254665829241,
+      "requests": 67654,
+      "rps": 13524.701263642033,
+      "statuses": {
+        "302": 67654
+      },
+      "successful_redirects_per_second": 0.0,
+      "error_rate": 0.0,
+      "mean_ms": 2.3621397132405444,
+      "p50_ms": 2.0591672509908676,
+      "p95_ms": 5.062249954789877,
+      "p99_ms": 6.938875187188387,
+      "redis": {
+        "evicted_keys": 0,
+        "keyspace_hits": 0,
+        "keyspace_misses": 67654
+      },
+      "database_statement_calls": [
+        {
+          "statement": "SELECT u.\"Destination\", u.\"ExpiresAt\", u.\"IsActive\", u.\"LastSafetyCheckAt\", u.\"Version\"",
+          "calls": 67654
+        }
+      ],
+      "database_calls": 67654,
+      "repeat": 2
+    }
+  ],
+  "cold_sequential_ms": [
+    0.8415831252932549,
+    0.59170788154006,
+    0.5852081812918186,
+    0.5595418624579906,
+    0.5706250667572021,
+    0.5641249008476734,
+    0.5663749761879444,
+    0.5465000867843628,
+    0.5708751268684864,
+    0.5599590949714184,
+    0.5747922696173191,
+    0.5436670035123825,
+    0.5479161627590656,
+    0.5429578013718128,
+    0.5339169874787331,
+    0.5433750338852406,
+    0.5664997734129429,
+    0.5599171854555607,
+    0.5492079071700573,
+    0.5587921477854252,
+    0.5548750050365925,
+    0.5689156241714954,
+    0.5459170788526535,
+    0.5424171686172485,
+    0.5600419826805592,
+    0.5592089146375656,
+    0.5446672439575195,
+    0.5629998631775379,
+    0.5807089619338512,
+    0.5622496828436852,
+    0.5833329632878304,
+    0.5584158934652805,
+    0.5536670796573162,
+    0.5501671694219112,
+    0.5621672607958317,
+    0.5485829897224903,
+    0.5341670475900173,
+    0.5517080426216125,
+    0.5704998038709164,
+    0.5447911098599434,
+    0.5670418031513691,
+    0.5737496539950371,
+    0.5452092736959457,
+    0.559583306312561,
+    0.5562501028180122,
+    0.5606669001281261,
+    0.5568750202655792,
+    0.5435408093035221,
+    0.5620000883936882,
+    0.5716253072023392,
+    0.5657500587403774,
+    0.5613327957689762,
+    0.59908302500844,
+    0.5540843121707439,
+    0.5618752911686897,
+    0.547334086149931,
+    0.5661668255925179,
+    0.5664997734129429,
+    0.5806670524179935,
+    0.5602077580988407,
+    0.550250057131052,
+    0.5556251853704453,
+    0.5595828406512737,
+    0.5623749457299709,
+    0.5525420419871807,
+    0.595875084400177,
+    0.5562496371567249,
+    0.5462500266730785,
+    0.5548330955207348,
+    0.559165608137846,
+    0.5436250939965248,
+    0.5395421758294106,
+    0.5575842224061489,
+    0.5497504025697708,
+    0.5530412308871746,
+    0.5649169906973839,
+    0.567916315048933,
+    0.5584168247878551,
+    0.5591670051217079,
+    0.552792102098465,
+    0.5630841478705406,
+    0.5469592288136482,
+    0.5667917430400848,
+    0.5497499369084835,
+    0.5503748543560505,
+    0.5548340268433094,
+    0.5614589899778366,
+    0.532291829586029,
+    0.5584997124969959,
+    0.5469159223139286,
+    0.5600000731647015,
+    0.5699996836483479,
+    0.5514170043170452,
+    0.5484172143042088,
+    0.5448330193758011,
+    0.5801250226795673,
+    0.5842912942171097,
+    0.5650408565998077,
+    0.5551660433411598,
+    0.5691247060894966
+  ]
+}

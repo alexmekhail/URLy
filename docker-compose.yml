@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: urlshortener
       POSTGRES_DB: urlshortener
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${URLY_DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -15,19 +15,33 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+
   api:
     build: .
     ports:
-      - "5001:5000"
+      - "127.0.0.1:${URLY_API_PORT:-5001}:5000"
     environment:
       PORT: "5000"
+      ConnectionStrings__Redis: "${URLY_REDIS_CONNECTION-redis:6379}"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-}"
+      OTEL_METRIC_EXPORT_INTERVAL: "5000"
       DATABASE_URL: "postgres://urlshortener:urlshortener@db:5432/urlshortener"
       AUTH__APIKEY: "changeme-for-local-dev"
-      APP__SHORTURLDOMAIN: "http://localhost:5000"
+      APP__SHORTURLDOMAIN: "http://localhost:${URLY_API_PORT:-5001}"
       ASPNETCORE_ENVIRONMENT: "Development"
     depends_on:
       db:
         condition: service_healthy
+
+  collector:
+    image: otel/opentelemetry-collector:0.145.0
+    profiles: ["observability"]
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/collector.yaml:/etc/otelcol/config.yaml:ro
 
 volumes:
   pgdata:

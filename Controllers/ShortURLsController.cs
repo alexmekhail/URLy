@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using UrlShortener.Models;
 using UrlShortener.Services;
 
@@ -15,17 +16,20 @@ public class ShortUrlsController : ControllerBase
     private readonly ISlugGenerator _slugGenerator;
     private readonly IConfiguration _configuration;
     private readonly IUrlSafetyChecker _safetyChecker;
+    private readonly RedirectCache _redirectCache;
 
     public ShortUrlsController(
         UrlShortenerContext context,
         ISlugGenerator slugGenerator,
         IConfiguration configuration,
-        IUrlSafetyChecker safetyChecker)
+        IUrlSafetyChecker safetyChecker,
+        RedirectCache redirectCache)
     {
         _context = context;
         _slugGenerator = slugGenerator;
         _configuration = configuration;
         _safetyChecker = safetyChecker;
+        _redirectCache = redirectCache;
     }
 
     /// <summary>
@@ -80,44 +84,55 @@ public class ShortUrlsController : ControllerBase
 
             if (ReservedAliases.IsReserved(alias))
                 return BadRequest($"'{alias}' is a reserved word and can't be used as an alias.");
-
-            // Case-sensitive, like generated slugs.
-            var aliasTaken = await _context.Urls.AnyAsync(u => u.UrlId == alias);
-            if (aliasTaken)
-                return Conflict($"The alias '{alias}' is already taken.");
         }
 
         // Duplicate detection: only when no expiry and no custom alias were requested, and only
         // reuses a link that is itself active, not expired, and also has no expiry (same expiry setting).
         if (expiresAt == null && alias == null)
         {
-            var existing = await _context.Urls.FirstOrDefaultAsync(u =>
-                u.OriginalUrl == request.Url && u.IsActive && u.ExpiresAt == null);
+            var existing = await _context.Urls
+                .Where(u => u.OriginalUrl == request.Url && u.IsActive && u.ExpiresAt == null)
+                .Select(u => u.ShortenedUrl)
+                .FirstOrDefaultAsync(HttpContext.RequestAborted);
             if (existing != null)
-                return Ok(existing.ShortenedUrl);
+                return Ok(existing);
         }
 
-        var slug = alias ?? await _slugGenerator.GenerateUniqueSlugAsync(_context);
         var domainName = string.IsNullOrWhiteSpace(configuredDomain)
             ? $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}"
             : configuredDomain.TrimEnd('/');
 
-        var url = new Url
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            UrlId = slug,
-            OriginalUrl = request.Url,
-            ShortenedUrl = $"{domainName}/{slug}",
-            UserId = 0,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = expiresAt,
-            IsActive = true,
-            LastSafetyCheckAt = DateTime.UtcNow,
-        };
+            var slug = alias ?? _slugGenerator.GenerateCandidate();
+            var url = new Url
+            {
+                UrlId = slug,
+                OriginalUrl = request.Url,
+                ShortenedUrl = $"{domainName}/{slug}",
+                UserId = 0,
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = expiresAt,
+                IsActive = true,
+                LastSafetyCheckAt = DateTime.UtcNow,
+            };
 
-        _context.Urls.Add(url);
-        await _context.SaveChangesAsync();
+            _context.Urls.Add(url);
+            try
+            {
+                await _context.SaveChangesAsync(HttpContext.RequestAborted);
+                return StatusCode(StatusCodes.Status201Created, url.ShortenedUrl);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException
+                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_Urls" })
+            {
+                _context.Entry(url).State = EntityState.Detached;
+                if (alias != null)
+                    return Conflict($"The alias '{alias}' is already taken.");
+            }
+        }
 
-        return StatusCode(StatusCodes.Status201Created, url.ShortenedUrl);
+        return StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     /// <summary>
@@ -133,14 +148,15 @@ public class ShortUrlsController : ControllerBase
             return NotFound($"Short URL with slug '{slug}' not found.");
 
         url.IsActive = false;
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        await _redirectCache.RemoveAsync(slug);
         return Ok("Short URL deactivated.");
     }
 
     [HttpGet("{slug}")]
     public async Task<ActionResult<Url>> GetShortUrl(string slug)
     {
-        var url = await _context.Urls.SingleOrDefaultAsync(u => u.UrlId == slug);
+        var url = await _context.Urls.AsNoTracking().SingleOrDefaultAsync(u => u.UrlId == slug);
         return url == null ? NotFound() : Ok(url);
     }
 
@@ -152,7 +168,7 @@ public class ShortUrlsController : ControllerBase
     [Authorize(AuthenticationSchemes = "ApiKey")]
     public async Task<ActionResult<List<Url>>> List()
     {
-        var urls = await _context.Urls
+        var urls = await _context.Urls.AsNoTracking()
             .Where(u => u.IsActive)
             .OrderByDescending(u => u.CreatedAt)
             .ToListAsync();
@@ -186,7 +202,7 @@ public class ShortUrlsController : ControllerBase
         var windowDays = Math.Clamp(days <= 0 ? 30 : days, 1, 365);
         var since = DateTime.UtcNow.Date.AddDays(-(windowDays - 1));
 
-        var clicks = await _context.Clicks
+        var clicks = await _context.Clicks.AsNoTracking()
             .Where(c => c.UrlId == slug && c.ClickedAt >= since)
             .ToListAsync();
 
