@@ -35,7 +35,7 @@ URLy demonstrates full-stack ownership without noise — a focused, fast, comple
 - **Backend:** ASP.NET Core 8 on Vercel container runtime. Routes, request/response shapes, and env/config must not be changed by frontend work.
 - **Database:** Neon Postgres via EF Core + Npgsql.
 - **Frontend:** Next.js (App Router), React, Tailwind CSS. No heavy new dependencies — load speed matters.
-- **Theme:** Dark only. No light mode, no toggle.
+- **Theme:** Dark by default, with a light theme available from the header.
 - **Slug format:** 6-char alphanumeric. Custom aliases 3–30 chars: letters, numbers, hyphens, underscores.
 
 ## Brand Commitments
@@ -43,7 +43,7 @@ URLy demonstrates full-stack ownership without noise — a focused, fast, comple
 - **Name:** URLy (all-caps "URL" + lowercase "y", written "URLy" in UI).
 - **Domain:** url-y.net
 - **Voice:** Confident, minimal, no marketing fluff. Labels and copy are functional and precise.
-- **Theme:** Dark — the dark palette is established and must be preserved; refining it (depth, contrast, accent) is in scope.
+- **Theme:** Minimal dark and light palettes share one restrained violet accent.
 
 ## Evidence on Hand
 

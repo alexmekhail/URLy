@@ -254,5 +254,18 @@ The post-shorten success panel. The most important surface on the home page.
 - **Don't** use font-mono for anything that isn't a URL, slug, alias, or computed identifier.
 - **Don't** stack glass surfaces (blur inside blur). One level of backdrop-blur per visual layer.
 - **Don't** use pill/circular radius except for status badge chips.
-- **Don't** add a light mode, theme toggle, or any `prefers-color-scheme: light` rule.
 - **Don't** place amber glow on more than the result card. Glow on every card erases the success signal.
+
+## Focus layout update
+
+Focus is the current frontend direction. The shortener uses a centered single
+column, visible labels, inline validation, and a result row with copy and QR
+actions. The admin dashboard gives the link table the full content width and
+groups the slug, destination, and creation date. On narrow screens the table
+has a keyboard-focusable horizontal scroll region.
+
+The theme is dark by default and can be switched from the shared header.
+The preference is restored before first paint. Both themes use the semantic
+color tokens in `frontend/src/app/globals.css`, with violet for the primary
+action and links. The implementation's tokens and layout supersede the original
+palette, effects, and layout specifications above.

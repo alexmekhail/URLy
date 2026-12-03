@@ -38,7 +38,7 @@ export default function ClicksChart({ data, label }: ClicksChartProps) {
               width={Math.max(barWidth, 1)}
               height={Math.max(barHeight, 1)}
               rx={2}
-              fill="url(#clicks-bar-gradient)"
+              fill="rgb(var(--accent))"
             >
               <title>
                 {d.date}: {d.count} click{d.count !== 1 ? 's' : ''}
@@ -47,18 +47,12 @@ export default function ClicksChart({ data, label }: ClicksChartProps) {
           </g>
         )
       })}
-      <defs>
-        <linearGradient id="clicks-bar-gradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f4f4f5" />
-          <stop offset="100%" stopColor="#71717a" />
-        </linearGradient>
-      </defs>
       <line
         x1={0}
         y1={height - paddingBottom}
         x2={width}
         y2={height - paddingBottom}
-        stroke="rgba(255,255,255,0.1)"
+        stroke="rgb(var(--line))"
         strokeWidth={1}
       />
     </svg>

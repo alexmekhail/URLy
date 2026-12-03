@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import Header from '@/components/Header'
+import { themeInitScript } from '@/lib/theme'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -16,9 +17,10 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /></head>
       <body
-        className={`${inter.className} min-h-screen bg-zinc-950 text-zinc-100 antialiased`}
+        className={`${inter.className} min-h-screen bg-canvas text-ink antialiased`}
       >
         <div className="relative flex min-h-screen flex-col">
           <Header />
