@@ -6,69 +6,10 @@ import { getUrls, deactivateUrl } from '@/lib/api'
 import { ApiError } from '@/types'
 import type { UrlRecord } from '@/types'
 import Spinner from '@/components/Spinner'
+import LinksTable from '@/components/LinksTable'
 import QrModal from '@/components/QrModal'
 
 const LS_KEY = 'urlshortener_apikey'
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-function formatExpiry(expiresAt: string | null): { label: string; expired: boolean } {
-  if (!expiresAt) return { label: 'Never', expired: false }
-  const expired = new Date(expiresAt).getTime() <= Date.now()
-  return { label: expired ? `Expired ${formatDate(expiresAt)}` : formatDate(expiresAt), expired }
-}
-
-// ── Sub-components ────────────────────────────────────────────────────────────
-
-function StatusBadge({ active }: { active: boolean }) {
-  return (
-    <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
-        active
-          ? 'bg-success/10 text-success ring-1 ring-inset ring-success/25'
-          : 'bg-field text-muted ring-1 ring-inset ring-line'
-      }`}
-    >
-      {active ? 'Active' : 'Inactive'}
-    </span>
-  )
-}
-
-interface DeactivateButtonProps {
-  urlId: string
-  busy: boolean
-  error: string | undefined
-  onDeactivate: (urlId: string) => void
-}
-
-function DeactivateButton({ urlId, busy, error, onDeactivate }: DeactivateButtonProps) {
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <button
-        onClick={() => onDeactivate(urlId)}
-        disabled={busy}
-        className="flex items-center gap-1.5 rounded-md border border-danger/40 px-3 py-1
-          text-xs font-medium text-danger transition
-          hover:bg-danger/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-        aria-label={`Deactivate ${urlId}`}
-      >
-        {busy && <Spinner className="h-3 w-3" />}
-        {busy ? 'Deactivating…' : 'Deactivate'}
-      </button>
-      {error && (
-        <span className="text-xs text-danger" role="alert">
-          {error}
-        </span>
-      )}
-    </div>
-  )
-}
 
 // ── Skeleton loader ───────────────────────────────────────────────────────────
 
@@ -208,95 +149,15 @@ export default function DashboardPage() {
           <strong>Error:</strong> {fetchError}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line"
-          tabIndex={0} role="region" aria-label="Short links table">
-          <table className="w-full min-w-[600px] divide-y divide-line text-sm">
-            <thead>
-              <tr className="bg-field/55">
-                {['Short link', 'Clicks', 'Expires', 'Status', 'Actions'].map(
-                  (heading) => (
-                    <th
-                      key={heading}
-                      scope="col"
-                      className={`px-4 py-3 text-xs font-semibold text-muted ${heading === 'Clicks' ? 'text-right' : 'text-left'}`}
-                    >
-                      {heading}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {urls.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-muted">
-                    No URLs yet.{' '}
-                    <a href="/" className="text-ink underline hover:text-ink">
-                      Shorten one on the home page!
-                    </a>
-                  </td>
-                </tr>
-              ) : (
-                urls.map((u) => (
-                  <tr
-                    key={u.urlId}
-                    className={`transition-colors ${
-                      u.isActive
-                        ? 'hover:bg-field/55'
-                        : 'bg-field/35 '
-                    }`}
-                  >
-                    <td className="max-w-[18rem] px-4 py-3">
-                      <Link
-                        href={`/dashboard/links/${encodeURIComponent(u.urlId)}`}
-                        className="break-all font-mono font-medium text-accent hover:underline"
-                        aria-label={`View stats for ${u.urlId}`}
-                      >
-                        /{u.urlId}
-                      </Link>
-                      <p title={u.originalUrl} className="mt-1 truncate font-mono text-xs text-muted">
-                        {u.originalUrl}
-                      </p>
-                      <p className="mt-1 text-xs text-muted">Created {formatDate(u.createdAt)}</p>
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{u.clickCount}</td>
-                    <td className={`whitespace-nowrap px-4 py-3 ${formatExpiry(u.expiresAt).expired ? 'text-danger' : 'text-muted'}`}>
-                      {formatExpiry(u.expiresAt).label}
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-4 py-3">
-                      <StatusBadge active={u.isActive} />
-                    </td>
-
-                    {/* Action */}
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setQrModalUrl(u.shortenedUrl)}
-                          className="button min-h-8 px-2 text-xs"
-                          aria-label={`Show QR code for ${u.urlId}`}
-                        >
-                          QR
-                        </button>
-                        {u.isActive ? (
-                          <DeactivateButton
-                            urlId={u.urlId}
-                            busy={!!deactivating[u.urlId]}
-                            error={rowErrors[u.urlId]}
-                            onDeactivate={handleDeactivate}
-                          />
-                        ) : (
-                          <span className="text-xs text-muted">—</span>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <LinksTable
+          urls={urls}
+          statsHref={(alias) => `/dashboard/links/${encodeURIComponent(alias)}`}
+          setQrModalUrl={setQrModalUrl}
+          handleDeactivate={handleDeactivate}
+          deactivating={deactivating}
+          rowErrors={rowErrors}
+          emptyMessage={<>No URLs yet. <Link href="/" className="text-ink underline">Shorten one on the home page!</Link></>}
+        />
       )}
 
       {qrModalUrl && <QrModal value={qrModalUrl} onClose={() => setQrModalUrl(null)} />}
