@@ -52,22 +52,22 @@ export default function LinkStatsPage() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link
         href="/dashboard"
-        className="mb-4 inline-block text-sm text-zinc-400 transition hover:text-zinc-100"
+        className="mb-4 inline-block text-sm text-muted transition hover:text-ink"
       >
         ← Back to dashboard
       </Link>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-mono text-2xl font-bold text-zinc-50">{slug}</h1>
-        <div className="flex gap-1 rounded-lg border border-white/10 bg-zinc-900/60 p-1">
+        <h1 className="font-mono text-2xl font-bold text-ink">{slug}</h1>
+        <div className="flex gap-1 rounded-lg border border-line bg-surface p-1">
           {DAY_OPTIONS.map((d) => (
             <button
               key={d}
               onClick={() => setDays(d)}
               className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                 days === d
-                  ? 'bg-violet-500 text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
+                  ? 'bg-accent text-on-accent'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {d}d
@@ -77,9 +77,9 @@ export default function LinkStatsPage() {
       </div>
 
       {!apiKey ? (
-        <div className="rounded-xl border border-white/10 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-400">
+        <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
           Enter your admin API key on the{' '}
-          <Link href="/dashboard" className="text-zinc-200 underline hover:text-white">
+          <Link href="/dashboard" className="text-ink underline hover:text-ink">
             dashboard
           </Link>{' '}
           to view stats.
@@ -87,23 +87,23 @@ export default function LinkStatsPage() {
       ) : loading ? (
         <div className="space-y-2 py-4" aria-label="Loading stats…">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-md bg-white/5" />
+            <div key={i} className="h-10 animate-pulse rounded-md bg-field" />
           ))}
         </div>
       ) : error ? (
         <div
-          className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
+          className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
           role="alert"
         >
           <strong>Error:</strong> {error}
         </div>
       ) : stats ? (
         <div className="space-y-6">
-          <div className="rounded-xl border border-white/10 bg-zinc-900/60 p-5 shadow-glow-sm">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-zinc-400">
+          <div className="rounded-xl border border-line bg-surface p-5 shadow-glow-sm">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">
               Total clicks (last {days} days)
             </p>
-            <p className="mb-4 text-4xl font-extrabold text-zinc-50">{stats.totalClicks}</p>
+            <p className="mb-4 text-4xl font-extrabold text-ink">{stats.totalClicks}</p>
             <ClicksChart data={stats.clicksPerDay} label={`Clicks per day for ${slug}`} />
           </div>
 

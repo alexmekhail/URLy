@@ -18,10 +18,6 @@ function formatDate(iso: string): string {
   })
 }
 
-function truncateUrl(url: string, max = 60): string {
-  return url.length > max ? `${url.slice(0, max)}…` : url
-}
-
 function formatExpiry(expiresAt: string | null): { label: string; expired: boolean } {
   if (!expiresAt) return { label: 'Never', expired: false }
   const expired = new Date(expiresAt).getTime() <= Date.now()
@@ -35,8 +31,8 @@ function StatusBadge({ active }: { active: boolean }) {
     <span
       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
         active
-          ? 'bg-emerald-400/10 text-emerald-400 ring-1 ring-inset ring-emerald-400/20'
-          : 'bg-white/5 text-zinc-500 ring-1 ring-inset ring-white/10'
+          ? 'bg-success/10 text-success ring-1 ring-inset ring-success/25'
+          : 'bg-field text-muted ring-1 ring-inset ring-line'
       }`}
     >
       {active ? 'Active' : 'Inactive'}
@@ -57,16 +53,16 @@ function DeactivateButton({ urlId, busy, error, onDeactivate }: DeactivateButton
       <button
         onClick={() => onDeactivate(urlId)}
         disabled={busy}
-        className="flex items-center gap-1.5 rounded-md border border-red-400/30 px-3 py-1
-          text-xs font-medium text-red-400 transition
-          hover:bg-red-400/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-md border border-danger/40 px-3 py-1
+          text-xs font-medium text-danger transition
+          hover:bg-danger/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
         aria-label={`Deactivate ${urlId}`}
       >
         {busy && <Spinner className="h-3 w-3" />}
         {busy ? 'Deactivating…' : 'Deactivate'}
       </button>
       {error && (
-        <span className="text-xs text-red-400" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       )}
@@ -80,7 +76,7 @@ function TableSkeleton() {
   return (
     <div className="space-y-2 py-4" aria-label="Loading URLs…">
       {[...Array(4)].map((_, i) => (
-        <div key={i} className="h-10 animate-pulse rounded-md bg-white/5" />
+        <div key={i} className="h-10 animate-pulse rounded-md bg-field" />
       ))}
     </div>
   )
@@ -168,66 +164,61 @@ export default function DashboardPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-zinc-100">Admin Dashboard</h1>
-        <span className="text-sm text-zinc-500">{urls.length} URL{urls.length !== 1 ? 's' : ''}</span>
+    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+      <div className="mb-7">
+        <h1 className="text-3xl font-bold tracking-tight text-ink">Admin Dashboard</h1>
+        <p className="mt-2 text-sm text-muted">Manage links and see how they’re used.</p>
       </div>
 
-      {/* ── API Key panel ───────────────────────────────────────────────────── */}
-      <div className="mb-6 rounded-xl border border-white/10 bg-zinc-900/60 p-4 shadow-sm">
-        <label htmlFor="api-key-input" className="mb-1.5 block text-sm font-medium text-zinc-300">
-          Admin API Key
+      <div className="mb-5">
+        <label htmlFor="api-key-input" className="mb-1.5 block text-sm font-medium text-muted">
+          Admin API key
         </label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-stretch gap-2">
           <input
             id="api-key-input"
             type="password"
             value={apiKey}
             onChange={(e) => handleApiKeyChange(e.target.value)}
-            placeholder="Paste your X-Api-Key here"
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-zinc-950/60 px-3 py-2 text-sm text-zinc-100 shadow-sm
-              placeholder:text-zinc-500
-              focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/10"
-            aria-label="Admin API key"
+            placeholder="Enter your API key"
+            className="control w-full sm:max-w-sm"
           />
           <button
+            type="button"
             onClick={() => void fetchUrls()}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg bg-violet-500 px-4 py-2 text-sm
-              font-semibold text-white shadow-sm transition
-              hover:bg-violet-600 active:scale-[.97] disabled:opacity-50"
+            disabled={loading || !apiKey}
+            className="button"
           >
             {loading && <Spinner className="h-3.5 w-3.5" />}
             {loading ? 'Loading…' : 'Refresh'}
           </button>
         </div>
-        <p className="mt-1.5 text-xs text-zinc-500">
-          Saved automatically in localStorage. Required for deactivating links.
-        </p>
       </div>
 
       {/* ── Table area ──────────────────────────────────────────────────────── */}
-      {loading ? (
+      {!apiKey ? (
+        <p className="border-t border-line py-8 text-sm text-muted">Enter your API key to view your links.</p>
+      ) : loading ? (
         <TableSkeleton />
       ) : fetchError ? (
         <div
-          className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
+          className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
           role="alert"
         >
           <strong>Error:</strong> {fetchError}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/60 shadow-sm">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
+        <div className="overflow-x-auto rounded-lg border border-line"
+          tabIndex={0} role="region" aria-label="Short links table">
+          <table className="w-full min-w-[600px] divide-y divide-line text-sm">
             <thead>
-              <tr className="bg-white/[0.03]">
-                {['Slug', 'Original URL', 'Created', 'Expires', 'Hits', 'Status', 'Action'].map(
+              <tr className="bg-field/55">
+                {['Short link', 'Clicks', 'Expires', 'Status', 'Actions'].map(
                   (heading) => (
                     <th
                       key={heading}
                       scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500"
+                      className={`px-4 py-3 text-xs font-semibold text-muted ${heading === 'Clicks' ? 'text-right' : 'text-left'}`}
                     >
                       {heading}
                     </th>
@@ -235,12 +226,12 @@ export default function DashboardPage() {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-line">
               {urls.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-zinc-500">
+                  <td colSpan={5} className="px-4 py-12 text-center text-muted">
                     No URLs yet.{' '}
-                    <a href="/" className="text-zinc-200 underline hover:text-white">
+                    <a href="/" className="text-ink underline hover:text-ink">
                       Shorten one on the home page!
                     </a>
                   </td>
@@ -251,43 +242,27 @@ export default function DashboardPage() {
                     key={u.urlId}
                     className={`transition-colors ${
                       u.isActive
-                        ? 'hover:bg-white/[0.03]'
-                        : 'bg-white/[0.015] opacity-60'
+                        ? 'hover:bg-field/55'
+                        : 'bg-field/35 '
                     }`}
                   >
-                    {/* Slug — links through to the per-link stats view */}
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-zinc-200">
+                    <td className="max-w-[18rem] px-4 py-3">
                       <Link
                         href={`/dashboard/links/${encodeURIComponent(u.urlId)}`}
-                        className="underline decoration-dotted underline-offset-2 transition hover:text-white"
+                        className="break-all font-mono font-medium text-accent hover:underline"
+                        aria-label={`View stats for ${u.urlId}`}
                       >
-                        {u.urlId}
+                        /{u.urlId}
                       </Link>
+                      <p title={u.originalUrl} className="mt-1 truncate font-mono text-xs text-muted">
+                        {u.originalUrl}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">Created {formatDate(u.createdAt)}</p>
                     </td>
-
-                    {/* Original URL — full URL shown on hover */}
-                    <td className="max-w-xs px-4 py-3 text-zinc-300">
-                      <span title={u.originalUrl} className="cursor-help">
-                        {truncateUrl(u.originalUrl)}
-                      </span>
-                    </td>
-
-                    {/* Created date */}
-                    <td className="whitespace-nowrap px-4 py-3 text-zinc-500">
-                      {formatDate(u.createdAt)}
-                    </td>
-
-                    {/* Expires */}
-                    <td
-                      className={`whitespace-nowrap px-4 py-3 ${
-                        formatExpiry(u.expiresAt).expired ? 'text-red-400' : 'text-zinc-500'
-                      }`}
-                    >
+                    <td className="px-4 py-3 text-right tabular-nums">{u.clickCount}</td>
+                    <td className={`whitespace-nowrap px-4 py-3 ${formatExpiry(u.expiresAt).expired ? 'text-danger' : 'text-muted'}`}>
                       {formatExpiry(u.expiresAt).label}
                     </td>
-
-                    {/* Hits */}
-                    <td className="px-4 py-3 text-zinc-300">{u.clickCount}</td>
 
                     {/* Status */}
                     <td className="px-4 py-3">
@@ -299,8 +274,7 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setQrModalUrl(u.shortenedUrl)}
-                          className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-xs font-medium
-                            text-zinc-300 transition hover:bg-white/10 active:scale-95"
+                          className="button min-h-8 px-2 text-xs"
                           aria-label={`Show QR code for ${u.urlId}`}
                         >
                           QR
@@ -313,7 +287,7 @@ export default function DashboardPage() {
                             onDeactivate={handleDeactivate}
                           />
                         ) : (
-                          <span className="text-xs text-zinc-600">—</span>
+                          <span className="text-xs text-muted">—</span>
                         )}
                       </div>
                     </td>

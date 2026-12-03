@@ -4,53 +4,52 @@
 
 :root {
   color-scheme: dark;
+  --canvas: 16 16 20;
+  --surface: 25 25 31;
+  --field: 32 32 39;
+  --ink: 242 240 246;
+  --muted: 170 167 183;
+  --line: 62 59 71;
+  --accent: 198 169 255;
+  --on-accent: 35 20 59;
+  --danger: 255 161 169;
+  --success: 169 220 199;
 }
 
-body {
-  background-color: #09090b;
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: 250 249 247;
+  --surface: 255 255 255;
+  --field: 244 241 248;
+  --ink: 36 31 41;
+  --muted: 97 89 107;
+  --line: 217 211 223;
+  --accent: 104 65 172;
+  --on-accent: 255 255 255;
+  --danger: 153 37 56;
+  --success: 50 93 72;
 }
 
-/* Violet caret in all text inputs */
-input,
-textarea {
-  caret-color: #8b5cf6;
+@layer base {
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-accent; }
+  input, textarea { @apply caret-accent; }
+  ::selection { @apply bg-accent/25 text-ink; }
 }
 
-/* Violet-tinted text selection */
-::selection {
-  background-color: rgba(139, 92, 246, 0.22);
-  color: #fafafa;
+@layer components {
+  .control { @apply min-w-0 rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted disabled:opacity-60; }
+  .button { @apply inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-field disabled:opacity-60; }
+  .button-primary { @apply border-transparent bg-accent text-on-accent hover:bg-accent/85 disabled:cursor-not-allowed; }
+  .icon-button { @apply grid h-11 w-11 place-items-center rounded-md border border-line bg-surface text-ink hover:bg-field; }
+  .icon-button svg { @apply h-[18px] w-[18px]; }
 }
 
-/* Thin custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #18181b;
-}
-::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #52525b;
-}
-
-@layer utilities {
-  .glass {
-    background-color: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(12px);
-  }
-}
+.theme-moon, [data-theme='light'] .theme-sun { display: none; }
+[data-theme='light'] .theme-moon { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

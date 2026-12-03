@@ -72,16 +72,16 @@ export default function QrCode({ value, size = 160 }: QrCodeProps) {
         <button
           type="button"
           onClick={downloadPng}
-          className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold
-            text-zinc-200 shadow-sm transition hover:bg-white/10 active:scale-95"
+          className="rounded-lg border border-line bg-field px-3 py-1.5 text-xs font-semibold
+            text-ink shadow-sm transition hover:bg-field active:scale-95"
         >
           Download PNG
         </button>
         <button
           type="button"
           onClick={downloadSvg}
-          className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold
-            text-zinc-200 shadow-sm transition hover:bg-white/10 active:scale-95"
+          className="rounded-lg border border-line bg-field px-3 py-1.5 text-xs font-semibold
+            text-ink shadow-sm transition hover:bg-field active:scale-95"
         >
           Download SVG
         </button>

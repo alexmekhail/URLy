@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import ThemeToggle from '@/components/ThemeToggle'
 
 function GridIcon({ className }: { className?: string }) {
   return (
@@ -23,25 +24,17 @@ function GridIcon({ className }: { className?: string }) {
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.07] bg-zinc-950/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5">
-        <Link
-          href="/"
-          className="flex items-baseline gap-0 transition-opacity hover:opacity-75"
-          aria-label="URLy home"
-        >
-          <span className="font-mono text-[22px] font-medium tracking-tight text-white/30">url/</span>
-          <span className="font-mono text-[22px] font-bold tracking-tight text-violet-400">y</span>
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <Link href="/" className="font-mono text-xl font-semibold tracking-tight text-ink" aria-label="URLy home">
+          url/<span className="text-accent">y</span>
         </Link>
-
-        <nav>
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm font-medium text-zinc-400 transition-colors hover:border-white/20 hover:bg-white/[0.07] hover:text-zinc-100"
-          >
+        <nav aria-label="Main navigation" className="flex items-center gap-3">
+          <Link href="/dashboard" className="flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted hover:text-ink">
             <GridIcon className="h-3.5 w-3.5" />
             Dashboard
           </Link>
+          <ThemeToggle />
         </nav>
       </div>
     </header>
