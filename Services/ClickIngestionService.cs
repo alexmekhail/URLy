@@ -66,7 +66,8 @@ public class ClickIngestionService(
         catch (Exception ex)
         {
             // Click analytics are best-effort: never let an ingestion failure crash the app.
-            logger.LogWarning(ex, "Failed to persist a batch of {Count} click events.", batch.Count);
+            RedirectTelemetry.ClicksDropped.Add(batch.Count, new KeyValuePair<string, object?>("reason", "persist_failed"));
+            logger.LogWarning("Failed to persist {Count} click events with {ErrorType}.", batch.Count, ex.GetType().Name);
         }
     }
 }

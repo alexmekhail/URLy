@@ -46,10 +46,14 @@ public class GoogleSafeBrowsingChecker(
             var result = await response.Content.ReadFromJsonAsync<SafeBrowsingResponse>(cancellationToken);
             return result?.Matches is not { Count: > 0 };
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             // Network error, timeout, or malformed response — never block link creation on this.
-            logger.LogWarning(ex, "Google Safe Browsing check failed; failing open.");
+            logger.LogWarning("Google Safe Browsing check failed with {ErrorType}; failing open.", ex.GetType().Name);
             return true;
         }
     }

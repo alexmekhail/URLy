@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using UrlShortener.Models;
 using UrlShortener.Services;
 
 namespace UrlShortener.Controllers;
@@ -11,16 +9,19 @@ public class NavigateController : ControllerBase
 {
     private static readonly TimeSpan SafetyRecheckInterval = TimeSpan.FromHours(24);
 
-    private readonly UrlShortenerContext _context;
+    private readonly RedirectLookup _lookup;
+    private readonly RedirectCache _cache;
     private readonly IClickEventQueue _clickQueue;
     private readonly IUrlSafetyChecker _safetyChecker;
 
     public NavigateController(
-        UrlShortenerContext context,
+        RedirectLookup lookup,
+        RedirectCache cache,
         IClickEventQueue clickQueue,
         IUrlSafetyChecker safetyChecker)
     {
-        _context = context;
+        _lookup = lookup;
+        _cache = cache;
         _clickQueue = clickQueue;
         _safetyChecker = safetyChecker;
     }
@@ -34,39 +35,73 @@ public class NavigateController : ControllerBase
     [HttpGet("{slug:regex([[A-Za-z0-9_-]]{{3,30}})}")]
     public async Task<IActionResult> Navigate(string slug)
     {
-        var url = await _context.Urls.SingleOrDefaultAsync(u => u.UrlId == slug);
-
-        // Unknown or deactivated slugs land on the same "not found" page — deactivated
-        // links are intentionally indistinguishable from ones that never existed.
-        if (url == null || !url.IsActive)
-            return Redirect(BuildFrontendUrl("/link-not-found"));
-
-        if (url.ExpiresAt.HasValue && url.ExpiresAt.Value <= DateTime.UtcNow)
-            return Redirect(BuildFrontendUrl("/link-expired"));
-
-        // Re-check the target against Safe Browsing at most once per 24h. Most redirects
-        // skip this entirely; when it does run, the checker's own short timeout (and
-        // fail-open behavior) keeps the worst case bounded.
-        if (url.LastSafetyCheckAt == null || DateTime.UtcNow - url.LastSafetyCheckAt.Value >= SafetyRecheckInterval)
+        using var span = RedirectTelemetry.Activities.StartActivity("redirect");
+        var ct = HttpContext.RequestAborted;
+        try
         {
-            if (!await _safetyChecker.IsSafeAsync(url.OriginalUrl, HttpContext.RequestAborted))
+            var cached = _cache.Enabled ? await _cache.GetAsync(slug) : null;
+            for (var attempt = 0; attempt < 3; attempt++)
             {
-                url.IsActive = false;
-                await _context.SaveChangesAsync();
-                return Redirect(BuildFrontendUrl("/link-unsafe"));
+                var url = await _lookup.FindAsync(slug, cached?.Version, ct);
+                var hit = cached != null && cached.Version == url?.Version;
+                if (_cache.Enabled)
+                    RedirectTelemetry.CacheLookups.Add(1, new KeyValuePair<string, object?>("outcome", (hit ? "hit" : "miss")));
+
+                if (url == null || !url.IsActive)
+                    return Complete("not_found", BuildFrontendUrl("/link-not-found"));
+
+                var now = DateTime.UtcNow;
+                if (url.ExpiresAt <= now)
+                    return Complete("expired", BuildFrontendUrl("/link-expired"));
+
+                var destination = hit ? cached!.Destination : url.Destination!;
+                var nextSafetyCheck = url.LastSafetyCheckAt?.Add(SafetyRecheckInterval);
+                if (nextSafetyCheck == null || nextSafetyCheck <= now)
+                {
+                    var isSafe = await _safetyChecker.IsSafeAsync(destination, ct);
+                    var changed = await _lookup.SaveSafetyResultAsync(slug, url.Version, destination, isSafe, DateTime.UtcNow, ct);
+                    await _cache.RemoveAsync(slug);
+                    if (changed == 0)
+                    {
+                        cached = null;
+                        continue;
+                    }
+
+                    if (!isSafe)
+                        return Complete("unsafe", BuildFrontendUrl("/link-unsafe"));
+                }
+                else if (!hit && _cache.Enabled)
+                {
+                    var validUntil = url.ExpiresAt < nextSafetyCheck ? url.ExpiresAt.Value : nextSafetyCheck.Value;
+                    var remaining = validUntil - DateTime.UtcNow;
+                    if (remaining > TimeSpan.Zero)
+                        await _cache.StoreAsync(slug, new CachedDestination(url.Version, destination), cached, remaining);
+                }
+
+                if (url.ExpiresAt <= DateTime.UtcNow)
+                    return Complete("expired", BuildFrontendUrl("/link-expired"));
+
+                EnqueueClick(slug);
+                return Complete("success", destination);
             }
 
-            url.LastSafetyCheckAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            RedirectTelemetry.Redirects.Add(1, new KeyValuePair<string, object?>("outcome", "conflict"));
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            RedirectTelemetry.Redirects.Add(1, new KeyValuePair<string, object?>("outcome", "error"));
+            span?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
+            throw;
         }
 
-        EnqueueClick(slug);
-
-        // Every click must reach the API to be recorded, so redirects are not CDN/browser-cached.
-        // Tradeoff: higher load per click (no CDN offload) in exchange for accurate analytics.
-        // See README "Click Analytics" section.
-        Response.Headers["Cache-Control"] = "private, no-store";
-        return Redirect(url.OriginalUrl);
+        IActionResult Complete(string outcome, string location)
+        {
+            RedirectTelemetry.Redirects.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+            span?.SetTag("outcome", outcome);
+            Response.Headers.CacheControl = "private, no-store";
+            return Redirect(location);
+        }
     }
 
     // Deliberately uses the current request's own host rather than App:ShortUrlDomain:
