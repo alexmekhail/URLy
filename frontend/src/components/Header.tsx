@@ -29,9 +29,12 @@ export default function Header() {
         <Link href="/" className="font-mono text-xl font-semibold tracking-tight text-ink" aria-label="URLy home">
           url/<span className="text-accent">y</span>
         </Link>
-        <nav aria-label="Main navigation" className="flex items-center gap-3">
+        <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-3">
+          <Link href="/dashboard/demo" className="rounded-md px-2 py-2 text-sm font-semibold text-accent hover:underline">
+            Explore Demo
+          </Link>
           <Link href="/dashboard" className="flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-muted hover:text-ink">
-            <GridIcon className="h-3.5 w-3.5" />
+            <GridIcon className="hidden h-3.5 w-3.5 sm:block" />
             Dashboard
           </Link>
           <ThemeToggle />

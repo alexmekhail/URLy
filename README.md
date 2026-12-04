@@ -1,333 +1,172 @@
-# URLy — URL Shortener
+# URLy
 
-A full-stack URL shortener: paste a long link, get a short one. Built as a portfolio demo.
+[Open the live URL shortener](https://www.url-y.net)
 
-**Live demo:** https://www.url-y.net
+URLy turns long URLs into shareable links with custom aliases, expiry, and downloadable QR codes. Its redirect path validates link state against PostgreSQL, handles optional cache outages, and queues click analytics off the request path.
 
----
+The **Explore Demo** analytics experience is included in this branch and available locally. It uses fictional links and traffic and requires no API key.
 
-## Stack
+## Features
 
-| Layer | Technology |
-|---|---|
-| API | C# / ASP.NET Core 8 |
-| ORM | Entity Framework Core 8 + Npgsql |
-| Database | Neon Postgres (serverless, free tier) |
-| Cache | Optional Redis via StackExchange.Redis |
-| Telemetry | OpenTelemetry over OTLP |
-| Frontend | Next.js 14 (App Router) / React / Tailwind CSS |
-| Hosting | Vercel (container runtime + Next.js, one project) |
+- Create and copy short links without an account. URLy generates case-sensitive, six-character base-62 codes or accepts a custom alias of 3–30 letters, digits, hyphens, or underscores.
+- Set an optional expiration of 1 hour, 1 day, 7 days, or 30 days. Requests without an alias or expiry reuse an active, non-expiring link for the same URL.
+- Use the Focus interface on desktop or mobile, with a light/dark preference saved in the browser. Download QR codes as PNG or SVG from the shortener or dashboard.
+- Open `/dashboard` with an API key to list and deactivate links, see click totals, and inspect daily trends and referrer, country, device, and browser breakdowns.
 
-## Architecture
+## Walk through the analytics demo
 
-```mermaid
-graph LR
-    Browser -->|GET /| Vercel[Vercel Edge\nRewrite]
-    Vercel -->|"/api/*, /health, /{slug}"| API[ASP.NET Core\nContainer service]
-    Vercel -->|/*| FE[Next.js\nFrontend service]
-    API -->|Validate state and version| DB[(PostgreSQL)]
-    API <-->|Optional destination cache| Cache[(Redis)]
-    API -->|Enqueue click| Queue[In-memory click queue]
-    Queue -->|Batch inserts| DB
-    API -->|Optional OTLP| Collector[OpenTelemetry Collector]
-```
+1. On the homepage, enter a destination such as `https://example.com`. Optionally fill in **Custom alias** and choose an expiration, then select **Shorten**.
+2. Copy the result or open **QR code** to download a PNG or SVG. This step creates a real link in the environment you are using.
+3. Select **Explore Demo**. Search the fictional links, then open **studio-launch** to see a recent spike across 7-, 30-, or 90-day windows.
+4. Explore referrer, country, device, and browser counts. Try creating or deactivating a fictional link and use **Reset demo** to restore the sample workspace.
 
-Both services share the same Vercel domain. Routing is handled by `vercel.json`,
-evaluated top-to-bottom (first match wins):
+## Screenshots
 
-1. `/api/*`, `/health` → API
-2. Known frontend paths, matched explicitly so they can never be shadowed by a
-   custom alias: `/_next/*`, `/favicon.ico`, `/robots.txt`, `/sitemap.xml`,
-   `/dashboard`, `/dashboard/*`, `/link-expired`, `/link-not-found`, `/link-unsafe` → frontend
-3. `/:slug([A-Za-z0-9_-]{3,30})` (any remaining single path segment, 3-30 chars,
-   letters/numbers/hyphen/underscore — covers both generated 6-char slugs and
-   custom aliases) → API
-4. Everything else (`/`, unmatched paths) → frontend
+Captured on a disposable local stack with example destinations and fictional analytics.
 
-New frontend routes must be added to step 2 **and** to `ReservedAliases` in
-`Services/ReservedAliases.cs` (enforced by `ReservedAliasesTests`), or a custom
-alias with that name would be unreachable — rule 2 would always win before a
-request reaches the API.
+![Analytics demo dashboard with six fictional links](docs/screenshots/analytics-demo.png)
 
----
+[Dark homepage](docs/screenshots/homepage-dark.png) · [Light homepage](docs/screenshots/homepage-light.png) · [Shortening result](docs/screenshots/shortened-link.png) · [QR download](docs/screenshots/qr-download.png) · [Individual link analytics](docs/screenshots/demo-link-analytics.png) · [Mobile analytics](docs/screenshots/demo-mobile.png)
 
-## Key Features
+## Run locally
 
-- **Shorten any http/https URL** — no account required
-- **Admin dashboard** — list and deactivate links, with a per-link click count (requires API key)
-- **Click analytics** — total clicks, a daily time series, and referrer/country/device/browser breakdowns per link
-- **Case-sensitive slugs** — 6-character base-62 random codes
-- **Custom aliases** — optional human-readable slug (3-30 chars) instead of a random one
-- **QR codes** — every short link gets a downloadable QR code (PNG or SVG), on the home page and per-row in the dashboard
-- **Link expiration** — optional `expiresIn` of 1 hour, 1 day, 7 days, or 30 days; expired links stop redirecting
-- **Duplicate detection** — posting the same URL twice (with no expiry or alias) returns the same short link
-- **Link safety** — target URLs are checked against Google Safe Browsing before shortening, and re-checked periodically
-- **Security**: rate limiting (10 POST/IP/min), http/https-only, max URL length (2000 chars), self-referral rejection
-- **`/health`** endpoint for uptime monitoring
-- **Optional Redis and OpenTelemetry** — cache destinations, track failures and trace the redirect path
+Requires Docker with Compose and Node.js 22 with npm. Start the API and its dependencies from the repository root.
 
-### Click Analytics
-
-Every successful destination redirect enqueues a click event (timestamp, referrer host, country, device type,
-browser — **never the raw IP address**) onto a bounded in-memory queue. A background
-service drains the queue and batch-inserts into PostgreSQL. The response does not
-wait for the database insert. Queue overflow, failed inserts and abrupt instance
-termination can lose events. Overflow and insert failures are metered.
-
-Country comes from the `x-vercel-ip-country` header (present on Vercel; absent/`null`
-elsewhere). Device type and browser are parsed from the User-Agent with a small
-built-in heuristic — no external UA-parsing dependency.
-
-**Caching tradeoff:** redirects used to be cached by the CDN/browser for 5 minutes
-(`public, max-age=300`). Click analytics require every click to actually reach the
-API, so redirects are now served with `Cache-Control: private, no-store`. This trades
-away CDN offload so the API can observe each destination redirect.
-
-### Redirect performance
-
-Redis is optional. On a hit, PostgreSQL reads the current row version and redirect
-eligibility, withholds the destination when the version matches, and lets the API
-use the cached value. On a miss or Redis outage, the same indexed query returns the
-destination. PostgreSQL still controls deletions, expiry and safety rechecks.
-
-PostgreSQL's existing primary-key index serves both generated slugs and custom aliases.
-Creation relies on the unique constraint instead of a separate slug existence query.
-Generated collisions retry and alias collisions return HTTP 409. Existing indexes,
-migrations and API payloads are compatible with this change.
-
-In the local 32-client comparison, the PostgreSQL-only build increased popular
-redirect throughput from 12,666 to 13,552 req/s and reduced p95 from 5.46 to
-5.02 ms. Concurrent creation increased from 8,483 to 10,216 req/s while
-going from two PostgreSQL statements to one. Redis with authoritative validation
-reached 12,947 popular redirects per second, so PostgreSQL-only is the default.
-
-- [Architecture and cache consistency](docs/architecture.md)
-- [Measured local benchmarks and reproduction instructions](docs/benchmarks.md)
-- [OpenTelemetry metrics, traces and local collector](docs/observability.md)
-- [Initial repository review](docs/performance-review.md)
-- [Local validation commands and results](docs/validation.md)
-
-### Link Expiration
-
-`POST /api/urls` accepts an optional `expiresIn`: one of `"1h"`, `"1d"`, `"7d"`, `"30d"`,
-or omitted/`null` for a link that never expires. Invalid values return `400`.
-
-Expiry is checked at redirect time, not via a cleanup job — an expired link simply
-stops redirecting (it stays in the database and still counts toward duplicate checks
-as "not a match"). Unknown, deactivated, and expired slugs all redirect (302) to a
-frontend page instead of the API returning a raw 404/410:
-
-- Unknown or deactivated slug → `/link-not-found`
-- Known slug past its `expiresAt` → `/link-expired`
-
-Duplicate detection only reuses an existing link when the request has **no** `expiresIn`
-and the existing link is active, not expired, and also has no expiry — a link created
-with an expiry is never deduplicated against.
-
-### Custom Aliases
-
-`POST /api/urls` accepts an optional `alias`: 3-30 characters, letters/numbers/hyphen/
-underscore only (`[A-Za-z0-9_-]`), case-sensitive like generated slugs.
-
-- Invalid format → `400`
-- Reserved word (see `Services/ReservedAliases.cs`) → `400`
-- Already taken → `409`
-- Duplicate detection is skipped entirely when an alias is given (same reasoning as
-  expiry: an explicit alias is a deliberate choice, not interchangeable with another
-  link for the same URL).
-
-See the routing breakdown above — `ReservedAliases` is what keeps a custom alias from
-ever being assigned a name that `vercel.json` would route to the frontend instead of
-the API.
-
-### QR Codes
-
-Frontend-only — every short link gets a QR code, generated client-side with
-[`qrcode.react`](https://www.npmjs.com/package/qrcode.react) (the only new frontend
-dependency added across this project): on the home page in the result card, and
-per-row in the dashboard via a modal (`components/QrModal.tsx`). Both PNG (canvas)
-and SVG downloads are supported. The QR itself always renders as dark modules on a
-light background with a quiet-zone margin, independent of the app's dark theme, so
-it stays scannable.
-
-### Link Safety
-
-Before creating a link, the target URL is checked against the
-[Google Safe Browsing Lookup API v4](https://developers.google.com/safe-browsing/v4/lookup-api)
-(`MALWARE`, `SOCIAL_ENGINEERING`, `UNWANTED_SOFTWARE`, `POTENTIALLY_HARMFUL_APPLICATION`)
-via `IUrlSafetyChecker` (`Services/GoogleSafeBrowsingChecker.cs`), a typed `HttpClient`
-with a 2-second timeout.
-
-- Flagged → `400 "This URL has been flagged as unsafe and can't be shortened."`
-- `GOOGLE_SAFE_BROWSING_API_KEY` not set, or the API errors or times out → **fails
-  open** (the link is created anyway) and logs a warning. This is a deliberate
-  tradeoff: an optional third-party dependency being down should never take down
-  link creation.
-- Tests never call Google — `UrlShortener.Tests/Fakes/FakeUrlSafetyChecker.cs` is
-  injected in its place.
-
-Links are also re-checked lazily on redirect, at most once per 24h per link (tracked
-via `Url.LastSafetyCheckAt`, set at creation time too so a brand-new link isn't
-re-checked on its first redirect). If a previously-safe link's target is later
-flagged, the link is deactivated and the visitor is redirected to `/link-unsafe`
-instead of the original URL.
-
----
-
-## API Endpoints
-
-| Method | Path | Auth | Description |
-|---|---|---|---|
-| `POST` | `/api/urls` | None | Create a short URL |
-| `GET` | `/api/urls` | API key | List all active URLs |
-| `GET` | `/api/urls/{slug}` | None | Get URL record by slug |
-| `DELETE` | `/api/urls/{slug}` | API key | Soft-delete (deactivate) |
-| `GET` | `/{slug}` | None | Redirect to original URL (records a click) |
-| `GET` | `/api/urls/{slug}/stats?days=30` | API key | Click analytics: totals, daily series, referrer/country/device/browser breakdowns |
-| `GET` | `/health` | None | Health check |
-
-**Example — shorten a URL:**
-```bash
-curl -X POST https://www.url-y.net/api/urls \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://github.com/alexmekhail"}'
-# → "https://www.url-y.net/ab1Cd2"
-```
-
-**Example — shorten with a custom alias and a 7-day expiry:**
-```bash
-curl -X POST https://www.url-y.net/api/urls \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://github.com/alexmekhail", "alias": "my-profile", "expiresIn": "7d"}'
-# → "https://www.url-y.net/my-profile"
-```
-
-**Example — delete a link (requires API key):**
-```bash
-curl -X DELETE https://www.url-y.net/api/urls/ab1Cd2 \
-  -H "X-Api-Key: your-api-key"
-```
-
----
-
-## Testing
-
-**What's covered:**
-- Slug generation — length, charset, variety, no special characters
-- Core API behavior — create, delete, list, redirect, CORS, auth, case-sensitivity (Postgres is case-sensitive; slugs must match exactly)
-- URL validation & rate limiting — max length, self-referral rejection, http/https-only, 429 after the limit, GET requests aren't rate-limited
-- Click analytics — a recorded click is reflected in stats (polled, since ingestion is async), referrer/device/browser breakdowns, auth on the stats endpoint
-- User-Agent parsing — device type and browser classification across desktop/mobile/tablet/bot UAs
-- Link expiration — `expiresIn` validation, duplicate detection skipped when an expiry is given, an expired link redirects to `/link-expired`
-- Custom aliases — valid/invalid-format/reserved/already-taken aliases, case-sensitivity, duplicate detection skipped when an alias is given
-- Reserved aliases — a scan of `frontend/src/app` fails the build if a new top-level route isn't added to `ReservedAliases`
-- Link safety — safe vs. flagged URL creation and the lazy 24h redirect re-check, via `FakeUrlSafetyChecker` (never calls Google)
-
-- Redis and PostgreSQL integration — cache fills, TTL, stale values after mutations, expiry,
-  unsafe-link invalidation, database fallback, concurrent misses and constraint-based creation
-
-Integration tests use Testcontainers for disposable PostgreSQL and Redis. Safe Browsing
-tests supply a fake checker, and a deterministic generator forces a short-code collision.
-
-**Run locally:**
-```bash
-dotnet test urlshortener.sln --verbosity normal
-```
-
-> Docker must be running for the PostgreSQL and Redis integration tests.
-
----
-
-## Local Dev Setup
-
-**With Docker Compose (recommended):**
-```bash
-# API on http://localhost:5001, PostgreSQL on localhost:5433, Redis internal to Compose
+```sh
 docker compose up --build
+```
 
-# In a second terminal, start the frontend against the Compose API
+In a second terminal, start the frontend.
+
+```sh
 cd frontend
 npm ci
 NEXT_PUBLIC_API_URL=http://localhost:5001 npm run dev
 ```
 
-Set `URLY_REDIS_CONNECTION=` before starting Compose to disable Redis in the API.
-The Compose dashboard key is `changeme-for-local-dev`. The dashboard runs on
-`http://localhost:3000`.
+Open the [analytics demo](http://localhost:3000/dashboard/demo) after starting the frontend. The demo works with the frontend alone and has no environment variables. Start the API to exercise shortening and redirects.
 
-**Without Docker (frontend + backend separately):**
-```bash
-# Terminal 1 — API
-dotnet run --project urlshortener.csproj
-# Requires a local Postgres; set DATABASE_URL in your environment or user-secrets.
-# Schema is created automatically on first run (Development mode).
+Open the [frontend](http://localhost:3000) or [dashboard](http://localhost:3000/dashboard). The Compose dashboard key is `changeme-for-local-dev`. The API and short links use port 5001, and PostgreSQL is exposed on port 5433. Compose enables Redis by default. Start Compose with `URLY_REDIS_CONNECTION= docker compose up --build` to use PostgreSQL alone.
 
-# Terminal 2 — Frontend dev server
-cd frontend
-cp .env.local.example .env.local    # set NEXT_PUBLIC_API_URL=http://localhost:5000
-npm install && npm run dev
-# Frontend: http://localhost:3000
+To run the API directly, install the .NET 8 SDK and start a PostgreSQL instance. Export `DATABASE_URL`, `AUTH__APIKEY`, and `APP__SHORTURLDOMAIN=http://localhost:5000`, then run:
+
+```sh
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project urlshortener.csproj --no-launch-profile
 ```
 
----
+Development mode applies EF Core migrations at startup. Point the frontend at port 5000 when running the API this way.
 
-## Environment Variables
+To export locally, run `OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4317 docker compose --profile observability up --build`. See [collector configuration and verification](docs/observability.md).
 
-| Variable | Required | Description |
+## API
+
+Admin endpoints require the `X-Api-Key` request header.
+
+| Method and path | Access | Behavior |
 |---|---|---|
-| `DATABASE_URL` | Yes | Neon (or any Postgres) connection string — `postgres://user:pass@host/db` |
-| `AUTH__APIKEY` | Yes | Secret key for the admin API (`X-Api-Key` header) |
-| `APP__SHORTURLDOMAIN` | Yes | Public base URL used to build short links, e.g. `https://www.url-y.net` |
-| `PORT` | Set by Vercel | TCP port to listen on (defaults to 5000 locally) |
-| `RUN_MIGRATIONS` | No | Set to `1` to run EF migrations on boot (use once after schema changes, then remove) |
-| `CORS__ALLOWEDORIGINS__0` | No | Extra origin to allow (not needed when frontend is same-origin) |
-| `ASPNETCORE_ENVIRONMENT` | No | `Development` enables Swagger UI |
-| `ConnectionStrings__Redis` | No | Server-side Redis connection string. Missing or unavailable Redis falls back to PostgreSQL. |
-| `RedirectCache__TtlSeconds` | No | Destination TTL in seconds, default 300, clamped to 1 through 3600 |
-| `RedirectCache__KeyPrefix` | No | Redis namespace, default `urly:redirect:v1:` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | OpenTelemetry Collector endpoint |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | No | Google Safe Browsing Lookup API v4 key. If unset, the unsafe-URL check is skipped (fails open) |
+| `POST /api/urls` | Public | Create or reuse a short link |
+| `GET /api/urls/{slug}` | Public | Fetch a link record by exact slug |
+| `GET /api/urls` | Admin | List active links with click counts |
+| `DELETE /api/urls/{slug}` | Admin | Deactivate a link |
+| `GET /api/urls/{slug}/stats?days=30` | Admin | Get daily click totals and breakdowns, with a maximum window of 365 days |
+| `GET /{slug}` | Public | Redirect to the destination or the missing, expired, or unsafe page |
+| `GET /health` | Public | Check database connectivity |
 
----
+```sh
+curl -X POST http://localhost:5001/api/urls \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com","alias":"my-link","expiresIn":"7d"}'
+```
 
-## Deployment (Vercel + Neon)
+New links return HTTP 201 with the short URL. A deduplicated request returns HTTP 200 with the existing short URL. Invalid or reserved aliases return 400, and a taken alias returns 409. Creation accepts HTTP and HTTPS URLs up to 2,000 characters, rejects the shortener's own domain, and defaults to 10 requests per IP per minute.
 
-### One-time setup
+## Architecture
 
-1. **Neon:** create a free Postgres project → copy the **pooled** connection string (the one with `-pooler` in the hostname).
+```mermaid
+flowchart LR
+    Browser --> Vercel["Vercel routing"]
+    Vercel -->|"Pages and dashboard"| Frontend["Next.js frontend"]
+    Vercel -->|"API, health, short codes"| API["ASP.NET Core API container"]
+    Frontend -->|"Client-side fixture code"| Demo["Fictional demo workspace in browser memory"]
+    API -->|"State, row version and destination"| DB[("PostgreSQL / Neon")]
+    API <-->|"Optional destination cache"| Redis[("Redis")]
+    API -->|"Check destinations"| Safety["Google Safe Browsing"]
+    API -->|"Queue eligible clicks"| Worker["Background click ingestion"]
+    Worker -->|"Batch inserts"| DB
+    API -->|"Metrics and traces via OTLP"| OTel["OpenTelemetry Collector"]
+```
 
-2. **Vercel:** create a new project → connect this repo → Vercel will detect `vercel.json` and configure two services automatically:
-   - `frontend` — Next.js (auto-detected)
-   - `api` — ASP.NET Core container (Dockerfile)
+The Next.js 16 App Router frontend uses React 19, TypeScript, and Tailwind CSS. The ASP.NET Core 8 API uses EF Core and Npgsql with PostgreSQL. Vercel routes API requests, health checks, and eligible slugs to the container service. Explicit frontend routes take priority over the slug rewrite. When adding a top-level frontend route, check its rewrite and update [ReservedAliases](Services/ReservedAliases.cs).
 
-3. Set environment variables in the Vercel project dashboard (**Settings → Environment Variables**):
+- **Redirects and caching.** PostgreSQL checks link state on every redirect using the slug primary key. Optional Redis via StackExchange.Redis stores destinations with PostgreSQL row versions. The indexed PostgreSQL projection validates version, active state, expiry, and the last safety check. A matching, eligible cache hit saves destination transfer. PostgreSQL supplies the destination on a cache miss, version mismatch, or Redis outage.
+- **Analytics.** Redirects use `Cache-Control: private, no-store` so requests reach the API. Successful destination redirects enqueue click events for batch insertion. The bounded in-memory queue is best effort and can lose events during overflow, insert failures, or abrupt shutdown. Events include referrer host, country when provided by Vercel, and device and browser inferred from the user agent. The queue excludes raw IP addresses.
+- **Link safety.** With a Google Safe Browsing key, the API checks destinations at creation and rechecks eligible links on redirect after 24 hours. Flagged links are rejected at creation or deactivated on recheck. A missing key or provider failure skips enforcement for that check.
+- **Observability.** OpenTelemetry records redirect outcomes and duration, Redis operations, database query timing, and ingestion metrics. It correlates HTTP and database spans, omits SQL statement text and sensitive request data, and exports via OTLP when configured.
+- **Demo isolation.** The demo generates deterministic samples for the current UTC date. Its actions use browser memory, reserved fictional URL hosts, and the existing chart and QR components. A reload or exit discards edits. The demo has no API integration, credentials, Redis keys, persistent data, or redirect records.
+- **Creation.** PostgreSQL's slug primary key enforces uniqueness. The normal insert omits a slug preflight query and handles database conflicts.
 
-   | Variable | Value |
-   |---|---|
-   | `DATABASE_URL` | Neon pooled `postgres://...` URI |
-   | `AUTH__APIKEY` | A strong random secret (e.g. `openssl rand -hex 32`) |
-   | `APP__SHORTURLDOMAIN` | Your Vercel production URL, e.g. `https://www.url-y.net` |
-   | `ConnectionStrings__Redis` | No | Server-side Redis connection string. Missing or unavailable Redis falls back to PostgreSQL. |
-| `RedirectCache__TtlSeconds` | No | Destination TTL in seconds, default 300, clamped to 1 through 3600 |
-| `RedirectCache__KeyPrefix` | No | Redis namespace, default `urly:redirect:v1:` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | OpenTelemetry Collector endpoint |
-| `GOOGLE_SAFE_BROWSING_API_KEY` | Optional — from [Google Cloud console](https://console.cloud.google.com/apis/credentials) with the Safe Browsing API enabled. Omit to skip the unsafe-URL check. |
+## Local benchmarks
 
-4. **Run migrations once:** add `RUN_MIGRATIONS=1` to the production env vars, deploy, then remove it. Subsequent deploys skip migrations for a fast cold start.
+These are committed synthetic benchmarks measured at 32 concurrent clients. The runner starts a fresh PostgreSQL 16 cluster, seeds 10,000 links, and measures local HTTP against an ASP.NET Core Release build. The Apple M3 Pro host ran the load generator, API, and database. The measured trials omit network distance to a hosted database, deployed proxy overhead, and Safe Browsing calls.
 
-   Alternatively, run migrations from your local machine:
-   ```bash
-   DATABASE_URL="<your-neon-connection-string>" dotnet ef database update
-   ```
+| Metric | Original | Optimized PostgreSQL only | Change |
+|---|---:|---:|---:|
+| URL creation throughput | 8,483 req/s | 10,216 req/s | +20.4% |
+| Popular-link redirect throughput | 12,666 req/s | 13,552 req/s | +7.0% |
+| Redirect p95 latency | 5.46 ms | 5.02 ms | −8.0% |
+| Redirect p99 latency | 7.70 ms | 6.84 ms | −11.1% |
+| SQL statements per creation | 2 | 1 | −50% |
 
-### Redeploy
+With Redis and PostgreSQL validation, popular redirects reached 12,947 req/s. PostgreSQL-only remains the production default. Redis can reduce destination bytes read from PostgreSQL at the cost of another lookup and serialization. These measurements describe local workloads and cannot establish production capacity.
 
-Push to `main` — Vercel rebuilds and redeploys both services automatically.
+[Full report and reproducible commands](docs/benchmarks.md) · [Benchmark runner](benchmarks/run.py) · [Original raw results](benchmarks/baseline.json) · [PostgreSQL-only raw results](benchmarks/after-postgresql.json) · [Redis raw results](benchmarks/after-redis.json) · [Redis outage raw results](benchmarks/after-redis-unavailable.json)
 
----
+[Architecture details](docs/architecture.md) · [Benchmark results and reproduction](docs/benchmarks.md) · [OpenTelemetry setup](docs/observability.md)
 
-## Hosting History
+## Deployment and configuration
 
-- **Azure App Service + Azure SQL** — Azure SQL alone cost ~$10/day on the serverless plan.
-- **Render + Neon Postgres** (October 2026) — $0/month, but ~60-second cold starts on Render's free tier.
-- **Vercel + Neon Postgres** (November 2026) — $0/month, ~2–5-second cold starts on Vercel's container runtime.
+[vercel.json](vercel.json) defines the frontend and API services on one domain. Set the following on the API service. Leave `NEXT_PUBLIC_API_URL` unset on the Vercel frontend so it uses same-origin requests.
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string. Use the pooled connection URI for Neon. |
+| `AUTH__APIKEY` | Secret for admin endpoints |
+| `APP__SHORTURLDOMAIN` | Public base URL for generated links |
+| `RUN_MIGRATIONS` | Set to `1` for a deployment that needs to apply EF Core migrations, then remove it |
+| `GOOGLE_SAFE_BROWSING_API_KEY` | Optional Safe Browsing Lookup API v4 key |
+| `ConnectionStrings__Redis` | Optional Redis connection string |
+| `RedirectCache__TtlSeconds` | Optional cache TTL, 300 seconds by default |
+| `RedirectCache__KeyPrefix` | Optional Redis key prefix, defaults to `urly:redirect:v1:` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional OTLP endpoint for metrics and traces |
+| `CORS__ALLOWEDORIGINS__0` | Optional frontend origin for a separate-domain deployment |
+| `RATELIMIT__PERMITLIMIT` | Optional creation quota per IP per minute |
+
+## Checks
+
+The API suite uses Testcontainers for PostgreSQL and Redis. Start Docker before running it. Safe Browsing tests use a fake provider.
+
+```sh
+dotnet test urlshortener.sln
+cd frontend
+npm ci
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm test
+```
+
+[Validation notes](docs/validation.md) · [Frontend design](DESIGN.md)
+
+[GitHub Actions](.github/workflows/build.yml) runs the .NET build and integration tests, validates Compose, builds the API image, and runs the Next.js and Playwright checks. Browser tests exercise navigation, synthetic analytics, local edits, QR downloads, and mobile theme persistence, and reject API or external requests during the demo flow.
+
+For the optional full-stack browser smoke test, start a disposable Compose stack with `CORS__ALLOWEDORIGINS__0=http://localhost:3187` in the API container. From `frontend`, run `URLY_TEST_API_ORIGIN=http://localhost:5001 npm test`. The test creates a real sample link in that stack, verifies anonymous admin requests return 401, and confirms that demo edits leave the real link and its click count intact.
+
+## Limitations
+
+- The demo models click history and local link management. Its fictional short URLs and QR payloads use `urly.example` and do not resolve to public redirects.
+- Per-instance rate limiting does not aggregate across API replicas.
+- Redis hits still require PostgreSQL validation. The in-memory click queue can lose events during abrupt shutdown or ingestion failures.
+- Existing public redirects and exact-slug metadata are accessible to people who know a production slug. The demo supplies no production slugs.
+
+See the [demo validation and dependency review](docs/demo-validation.md) for local results and the deployment checklist.

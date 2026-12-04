@@ -7,24 +7,23 @@ import { getUrlStats } from '@/lib/api'
 import { ApiError } from '@/types'
 import type { UrlStats } from '@/types'
 import Spinner from '@/components/Spinner'
-import ClicksChart from '@/components/ClicksChart'
-import BreakdownList from '@/components/BreakdownList'
+import { StatsHeading, StatsPanels, type StatsDays } from '@/components/StatsPanels'
 
 const LS_KEY = 'urlshortener_apikey'
-const DAY_OPTIONS = [7, 30, 90] as const
 
 export default function LinkStatsPage() {
   const params = useParams<{ slug: string }>()
   const slug = decodeURIComponent(params.slug)
 
   const [apiKey, setApiKey] = useState('')
-  const [days, setDays] = useState<(typeof DAY_OPTIONS)[number]>(30)
+  const [days, setDays] = useState<StatsDays>(30)
   const [stats, setStats] = useState<UrlStats | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const stored = localStorage.getItem(LS_KEY)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the key only after browser hydration.
     if (stored) setApiKey(stored)
   }, [])
 
@@ -45,6 +44,7 @@ export default function LinkStatsPage() {
   }, [apiKey, slug, days])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Show loading while fetching the selected statistics.
     void fetchStats()
   }, [fetchStats])
 
@@ -57,24 +57,7 @@ export default function LinkStatsPage() {
         ← Back to dashboard
       </Link>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-mono text-2xl font-bold text-ink">{slug}</h1>
-        <div className="flex gap-1 rounded-lg border border-line bg-surface p-1">
-          {DAY_OPTIONS.map((d) => (
-            <button
-              key={d}
-              onClick={() => setDays(d)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                days === d
-                  ? 'bg-accent text-on-accent'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              {d}d
-            </button>
-          ))}
-        </div>
-      </div>
+      <StatsHeading slug={slug} days={days} setDays={setDays} />
 
       {!apiKey ? (
         <div className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-muted">
@@ -98,22 +81,7 @@ export default function LinkStatsPage() {
           <strong>Error:</strong> {error}
         </div>
       ) : stats ? (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-line bg-surface p-5 shadow-glow-sm">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted">
-              Total clicks (last {days} days)
-            </p>
-            <p className="mb-4 text-4xl font-extrabold text-ink">{stats.totalClicks}</p>
-            <ClicksChart data={stats.clicksPerDay} label={`Clicks per day for ${slug}`} />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <BreakdownList title="Top Referrers" items={stats.topReferrers} emptyLabel="No referrer data yet" />
-            <BreakdownList title="Countries" items={stats.countries} emptyLabel="No country data yet" />
-            <BreakdownList title="Devices" items={stats.devices} emptyLabel="No device data yet" />
-            <BreakdownList title="Browsers" items={stats.browsers} emptyLabel="No browser data yet" />
-          </div>
-        </div>
+        <StatsPanels stats={stats} days={days} slug={slug} />
       ) : null}
     </div>
   )
