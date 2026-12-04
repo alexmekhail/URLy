@@ -44,6 +44,7 @@ export default function DashboardPage() {
   // automatically via the effect below — no manual fetch call needed.
   useEffect(() => {
     const stored = localStorage.getItem(LS_KEY)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the key only after browser hydration.
     if (stored) setApiKey(stored)
   }, [])
 
@@ -66,6 +67,7 @@ export default function DashboardPage() {
   }, [apiKey])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Show loading while synchronizing data for the API key.
     void fetchUrls()
   }, [fetchUrls])
 

@@ -23,6 +23,7 @@ export default function LinkStatsPage() {
 
   useEffect(() => {
     const stored = localStorage.getItem(LS_KEY)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Read the key only after browser hydration.
     if (stored) setApiKey(stored)
   }, [])
 
@@ -43,6 +44,7 @@ export default function LinkStatsPage() {
   }, [apiKey, slug, days])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Show loading while fetching the selected statistics.
     void fetchStats()
   }, [fetchStats])
 

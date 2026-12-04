@@ -34,6 +34,8 @@ function DemoWorkspace() {
     setDays(30)
   }
 
+  // Seed dates after hydration using the visitor's clock.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(resetDemo, [])
 
   function addLink(event: FormEvent<HTMLFormElement>) {
